@@ -868,6 +868,18 @@ st.markdown("""
     [class*="st-key-p3_row_"] [data-testid="stMarkdownContainer"] { font-size: 13.5px; color: #1B2430; }
     [class*="st-key-p3_row_"] .stCheckbox { justify-content: center; }
 
+    /* ---------- ✏️ Row ke theek neeche khulne wala Edit box ---------- */
+    .st-key-p3_table .st-key-p3_edit_inline {
+        position: sticky; left: 0; box-sizing: border-box; width: auto; max-width: calc(100vw - 48px);
+        background: #FFFBF0; border: 2px solid #C9973F; border-radius: 12px;
+        padding: 14px 16px; margin: 6px 10px 12px; box-shadow: 0 4px 14px rgba(201,151,63,.18);
+    }
+    .st-key-p3_table .st-key-p3_edit_inline [data-testid="stHorizontalBlock"] {
+        min-width: 0 !important; flex-wrap: wrap !important; align-items: flex-end !important;
+    }
+    .st-key-p3_table .st-key-p3_edit_inline [data-testid="stColumn"] { min-width: 120px !important; }
+    .st-key-p3_table .st-key-p3_edit_inline p { margin: 0 0 .4rem 0; }
+
     /* ---------- Scrollbar ---------- */
     ::-webkit-scrollbar { width: 10px; height: 10px; }
     ::-webkit-scrollbar-thumb { background: #C3CEDC; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
@@ -2066,226 +2078,15 @@ elif choice == "P3 — Guardian Tutors List":
     _dept_opts = list(dict.fromkeys(
         list(st.session_state.departments) + [d for d in _fac["Tutor Department"].astype(str).str.strip() if d]))
 
-    st.caption("ℹ️ **TOTAL NUMBER OF STUDENTS** अपने आप **SERIAL NO.** से calculate होता है (जैसे '1-10, 5-21' लिखने पर total = 27) — "
-               "इसे हाथ से भरने की ज़रूरत नहीं। किसी Tutor की Details बदलने या उसे Students Assign करने के लिए "
-               "उसकी लाइन के सामने **Actions** में ✏️ Edit / 📌 Assign दबाएँ।")
-
-    # ----------------------------------------------------------------
-    # 📋 LIST TABLE — TOTAL NUMBER OF STUDENTS ke baad Actions column
-    # (Actions me ✏️ Edit aur 📌 Assign button — Streamlit ki grid me
-    #  seedhe button nahi daal sakte, isliye table row-by-row banti hai)
-    # ----------------------------------------------------------------
-    # ---- 📊 P2 ki List se TOTAL aur YEAR-WISE TOTAL (table ke upar) ----
-    _p3_yr_series = (db["Current Year"].astype(str).map(normalize_course_year).str.strip()
-                     if "Current Year" in db.columns else pd.Series([], dtype=str))
-    _p3_yr_counts = _p3_yr_series[_p3_yr_series != ""].value_counts()
-    _p3_yr_order = ([y for y in COURSE_YEAR_OPTIONS if y in _p3_yr_counts.index]
-                    + [y for y in _p3_yr_counts.index if y not in COURSE_YEAR_OPTIONS])
-    _p3_yr_blank = int((_p3_yr_series == "").sum())
-    _sm_cols = st.columns(1 + len(_p3_yr_order) + (1 if _p3_yr_blank else 0))
-    _sm_cols[0].metric("👥 कुल Students (P2 List)", len(db))
-    for _i, _y in enumerate(_p3_yr_order, start=1):
-        _sm_cols[_i].metric(_y, int(_p3_yr_counts[_y]))
-    if _p3_yr_blank:
-        _sm_cols[-1].metric("Year खाली", _p3_yr_blank)
-
-    if _fac.empty:
-        st.info("📭 अभी List खाली है — ऊपर से फ़ाइल अपलोड करें, या नीचे ➕ से नया Tutor जोड़ें।")
-    else:
-        _sort_labels = {
-            "orig": "जैसी List में है",
-            "name": "Name of Faculty (A→Z)",
-            "dept": "पहले Department, फिर Name of Faculty (A→Z)",
-            "full": "Dr./Mr. समेत पूरे नाम से (A→Z)",
-            "dept_full": "पहले Department, फिर Dr./Mr. समेत Name of Faculty (A→Z)",
-        }
-        _sort_mode = st.radio("↕️ List कैसे लगाएँ", list(_sort_labels), format_func=lambda k: _sort_labels[k],
-                              horizontal=True, key="p3_sort_mode")
-        _fac_view = sort_faculty_view(_fac, _sort_mode)   # index wahi rehta hai, isliye Edit/Assign sahi Tutor par chalte hain
-        # ---- ☑️ SELECT + 🗑️ DELETE: list me se ek ya ek se zyada Tutors chunkar ek saath hatana ----
-        _all_idx = list(_fac_view.index)
-
-        def _p3_toggle_all(_idxs):
-            _v = bool(st.session_state.get("p3_sel_all", False))
-            for _i in _idxs:
-                st.session_state[f"p3_sel_{_i}"] = _v
-
-        def _p3_clear_selection():
-            for _k in [k for k in list(st.session_state.keys()) if k.startswith("p3_sel_")]:
-                st.session_state.pop(_k, None)
-            st.session_state.pop("p3_confirm_del", None)
-
-        _sel_idx = [i for i in _all_idx if st.session_state.get(f"p3_sel_{i}", False)]
-        _sb1, _sb2 = st.columns([2, 3])
-        with _sb1:
-            st.checkbox(f"☑️ सभी Select करें ({len(_all_idx)})", key="p3_sel_all",
-                        on_change=_p3_toggle_all, args=(_all_idx,))
-        with _sb2:
-            if _sel_idx:
-                if st.button(f"🗑️ चुने गए {len(_sel_idx)} Tutor(s) Delete करें", key="p3_bulk_delete_btn",
-                             type="secondary", use_container_width=True):
-                    st.session_state["p3_confirm_del"] = list(_sel_idx)
-                    st.rerun()
-            else:
-                st.caption("Delete करने के लिए नीचे List में Tutor के आगे ☑️ टिक करें।")
-
-        _confirm_del = [i for i in st.session_state.get("p3_confirm_del", []) if i in _fac.index]
-        if _confirm_del:
-            _names = [str(_fac.loc[i, "Faculty Name"]).strip() or "(बिना नाम)" for i in _confirm_del]
-            st.warning(f"⚠️ क्या आप पक्का इन {len(_confirm_del)} Tutor(s) को हमेशा के लिए हटाना चाहते हैं?  \n"
-                       + ", ".join(_names)
-                       + "  \n(Delete से पहले Tutors List की एक Backup copy अपने आप बन जाती है।)")
-            _dc1, _dc2 = st.columns(2)
-            with _dc1:
-                if st.button("✅ हाँ, Delete करें", type="primary", use_container_width=True, key="p3_bulk_delete_yes"):
-                    import shutil
-                    try:
-                        shutil.copyfile(FACULTY_FILE, FACULTY_FILE + ".bak")
-                    except Exception:
-                        pass
-                    _fac_new = _fac.drop(index=_confirm_del).reset_index(drop=True)
-                    save_faculty(_fac_new)
-                    _p3_clear_selection()
-                    st.session_state.pop("p3_sel_all", None)
-                    st.session_state.pop("p3_edit_idx", None)
-                    st.session_state.pop("p3_assign_idx", None)
-                    st.session_state["p3_fac_flash"] = f"🗑️ {len(_confirm_del)} Tutor(s) हटा दिए गए। अब List में {len(_fac_new)} Tutors हैं।"
-                    st.rerun()
-            with _dc2:
-                if st.button("✖️ नहीं, Cancel", use_container_width=True, key="p3_bulk_delete_no"):
-                    st.session_state.pop("p3_confirm_del", None)
-                    st.rerun()
-
-        _col_widths = [0.5, 0.5, 2.0, 1.3, 1.2, 1.0, 1.3, 1.0, 1.1, 1.1, 1.2]
-        _headers = ["☑️", "S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree", "Branch", "Year",
-                    "Serial No.", "Total Number of Students", "⚙️ Actions"]
-        _p3_tbl = st.container(key="p3_table")      # poori table ek card — styling CSS me (st-key-p3_table)
-        with _p3_tbl.container(key="p3_table_head"):
-            _hcols = st.columns(_col_widths)
-            for _hc, _htxt in zip(_hcols, _headers):
-                _hc.markdown(f"<div style='text-align:center; font-weight:700;'>{_htxt}</div>", unsafe_allow_html=True)
-
-        for _sn, (_aidx, _arow) in enumerate(_fac_view.iterrows(), start=1):
-            _mob_disp = _arow["Mobile Number"].strip() or MOBILE_BLANK
-            _tot_disp = _p3_total_from_serial(_arow[_p3_serial_col]) or _arow[_p3_total_col] or "—"
-            _row_box = _p3_tbl.container(key=f"p3_row_{'a' if _sn % 2 else 'b'}_{_aidx}")
-            with _row_box:
-                _rc = st.columns(_col_widths)
-                _ctr = lambda v: f"<div style='text-align:center;'>{v}</div>"      # Number hamesha beech me
-                _rc[0].checkbox("चुनें", key=f"p3_sel_{_aidx}", label_visibility="collapsed")
-                _rc = _rc[1:]
-                # Degree aur Year — Allotted Class text (jaise "PGDCA I Year") se alag-alag nikalte hain, har line ke liye
-                _deg_lines, _yr_lines = [], []
-                for _cl in str(_arow[_p3_class_col]).split("\n"):
-                    if _cl.strip():
-                        _dg, _yr = parse_allotted_class(_cl)
-                        _deg_lines.append(_dg or _cl.strip())
-                        _yr_lines.append(_yr or "—")
-                _rc[1].write(_arow["Faculty Name"].strip() or "(बिना नाम)")
-                _rc[2].write(_arow["Tutor Department"].strip() or "—")
-                _rc[3].markdown(_ctr(_mob_disp), unsafe_allow_html=True)
-                _rc[4].markdown("  \n".join(_deg_lines) or "—")
-                _rc[5].markdown(str(_arow[_p3_branch_col]).replace("\n", "  \n") or "—")
-                _rc[6].markdown("  \n".join(_yr_lines) or "—")
-                _rc[7].markdown(_ctr((_arow[_p3_serial_col].replace("\n", "<br>") or "—")), unsafe_allow_html=True)
-                _rc[8].markdown(_ctr(_tot_disp), unsafe_allow_html=True)
-                with _rc[9]:
-                    _ea1, _ea2 = st.columns(2)
-                    with _ea1:
-                        if st.button("✏️", key=f"p3_edit_btn_{_aidx}", use_container_width=True, help="Edit"):
-                            st.session_state["p3_edit_idx"] = _aidx
-                            st.session_state.pop("p3_assign_idx", None)
-                            st.rerun()
-                    with _ea2:
-                        if st.button("📌", key=f"p3_assign_btn_{_aidx}", use_container_width=True, help="Assign"):
-                            st.session_state["p3_assign_idx"] = _aidx
-                            st.session_state.pop("p3_edit_idx", None)
-                            st.rerun()
-
-        _dl = _fac_view.reset_index(drop=True).copy()
-        _dl.insert(0, "S.N.", range(1, len(_dl) + 1))
-        _dl["Mobile Number"] = _dl["Mobile Number"].map(lambda v: "" if str(v).strip("_ ").strip() == "" else v)
-        # ---- 🖨️ Print: P3 ki List ko seedha browser Print dialog se print karna ----
-        import html as _html
-        _pr_rows = []
-        for _pi, _pr in _fac_view.reset_index(drop=True).iterrows():
-            _dg_l, _yr_l = [], []
-            for _cl in str(_pr[_p3_class_col]).split("\n"):
-                if _cl.strip():
-                    _dg, _yr = parse_allotted_class(_cl)
-                    _dg_l.append(_dg or _cl.strip())
-                    _yr_l.append(_yr or "")
-            _mob = str(_pr["Mobile Number"]).strip()
-            _tot = _p3_total_from_serial(_pr[_p3_serial_col]) or str(_pr[_p3_total_col]).strip()
-            _ml = lambda v: "<br>".join(_html.escape(x.strip()) for x in str(v).split("\n"))
-            _pr_rows.append(
-                "<tr>" + "".join(td_aligned(c) for c in [
-                    _pi + 1, _html.escape(str(_pr["Faculty Name"]).strip()), _html.escape(str(_pr["Tutor Department"]).strip()),
-                    _html.escape(_mob) or MOBILE_BLANK, "<br>".join(_html.escape(x) for x in _dg_l),
-                    _ml(_pr[_p3_branch_col]), "<br>".join(_html.escape(x) for x in _yr_l),
-                    _ml(_pr[_p3_serial_col]), _html.escape(_tot)]) + "</tr>")
-        _pr_head = "".join(f'<th style="text-align:center;">{h}</th>' for h in ["S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree",
-                                                       "Major Subject" if _p3_subj_type == "Major Subject" else "Branch",
-                                                       "Year", "Serial No.", "Total Number of Students"])
-        _pr_title = _html.escape(st.session_state.get("ph_line1", "") or "")
-        _pr_summary = " &nbsp;|&nbsp; ".join(
-            [f"<b>Total Students:</b> {len(db)}"]
-            + [f"<b>{_html.escape(str(_y))}:</b> {int(_p3_yr_counts[_y])}" for _y in _p3_yr_order]
-            + ([f"<b>Year Blank:</b> {_p3_yr_blank}"] if _p3_yr_blank else []))
-        _pr_html = (f'<div style="text-align:center; font-family:Arial,sans-serif; margin-bottom:10px;">'
-                    f'<div style="font-weight:700; font-size:18px;">{_pr_title}</div>'
-                    f'<div style="font-weight:600; font-size:15px; margin-top:4px;">LIST OF GUARDIAN TUTORS</div></div>'
-                    f'<div style="font-family:Arial,sans-serif; font-size:13px; margin:6px 0 10px 0;">{_pr_summary}</div>'
-                    f'<table><thead><tr>{_pr_head}</tr></thead><tbody>{"".join(_pr_rows)}</tbody></table>')
-        print_button(_pr_html, label="🖨️ Print करें (यह List)")
-
-        _dlc1, _dlc2 = st.columns(2)
-        with _dlc1:
-            st.download_button("⬇️ CSV Download करें (सिर्फ़ देखने/print के लिए)", _dl.to_csv(index=False).encode("utf-8-sig"),
-                               file_name="guardian_tutors_list.csv", mime="text/csv", use_container_width=True)
-        with _dlc2:
-            # Backup Export: wahi columns jo P3 ki table me dikhte hain (Template jaisa format) —
-            # isi file ko "📤 फ़ाइल से List अपलोड करें" me dobara upload karke List wapas laayi ja sakti hai.
-            _bk_rows = []
-            for _bi, _br in _fac.reset_index(drop=True).iterrows():
-                _bd, _by = [], []
-                for _bc in str(_br[_p3_class_col]).split("\n"):
-                    if _bc.strip():
-                        _dg_b, _yr_b = parse_allotted_class(_bc)
-                        _bd.append(_dg_b or _bc.strip())
-                        _by.append(_yr_b or "")
-                _bmob = str(_br["Mobile Number"]).strip()
-                _bk_rows.append({
-                    "S.No.": str(_bi + 1),
-                    "Name of Faculty": str(_br["Faculty Name"]).strip(),
-                    "Department": str(_br["Tutor Department"]).strip(),
-                    "Mobile No.": "" if _bmob.strip("_ ") == "" else re.sub(r"\.0$", "", _bmob),
-                    "Degree": "\n".join(_bd),
-                    "Branch": "\n".join(x.strip() for x in str(_br[_p3_branch_col]).split("\n")),
-                    "Year": "\n".join(_by),
-                    "Serial No": "\n".join(x.strip() for x in str(_br[_p3_serial_col]).split("\n")),
-                    "Total Number of Students": _p3_total_from_serial(_br[_p3_serial_col]) or str(_br[_p3_total_col]).strip(),
-                })
-            _bk = pd.DataFrame(_bk_rows, columns=["S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree", "Branch",
-                                                    "Year", "Serial No", "Total Number of Students"])
-            st.download_button("💾 Backup Export (Excel)",
-                               df_to_formatted_xlsx(_bk, sheet_name="Guardian Tutors"),
-                               file_name=f"guardian_tutors_backup_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx",
-                               mime=XLSX_MIME, use_container_width=True, key="p3_backup_dl",
-                               help="P3 की table वाले ही columns। इसी फ़ाइल को P3 → '📤 फ़ाइल से List अपलोड करें' में डालकर List वापस ला सकते हैं।")
-
+    # P3 helpers + ✏️ Edit form function (table ke andar row ke neeche dikhane ke liye pehle define)
     (P3_ALL_BRANCH, _p3_match, _p3_uniq, _p3_deg_base, _p3_branch_base, _p3_year_base, _p3_opts, _p3_guard,
      _p3_class_key, _p3_class_students, _p3_taken, _p3_serial_choices, _p3_serial_panel, _p3_validate
      ) = p3_make_helpers(db, _fac, _p3_class_col, _p3_branch_col, _p3_serial_col)
 
-    # ➕ NAYA TUTOR JODEIN (function upar module-level me hai — P1 me bhi yahi form use hota hai)
-    p3_add_tutor_form(db, _fac, _dept_opts, _p3_subj_type, _p3_class_col, _p3_branch_col, _p3_serial_col, _p3_total_col)
-
-    # ---- ✏️ EDIT FORM (Actions column ke ✏️ Edit button se khulta hai) ----
-    _eidx = st.session_state.get("p3_edit_idx")
-    if _eidx is not None and _eidx in _fac.index:
+    def _p3_render_edit_form(_eidx):
+        """✏️ Edit form — jis Tutor ka ✏️ dabaya, usi ki row ke theek neeche (table ke andar) dikhta hai."""
         _erow = _fac.loc[_eidx]
-        st.markdown(f"### ✏️ Tutor की Details Edit करें — Subject Type: **{_p3_subj_type}**")
+        st.markdown(f"#### ✏️ **{_erow['Faculty Name'].strip() or '(बिना नाम)'}** की Details Edit करें — Subject Type: **{_p3_subj_type}**")
         st.caption("ℹ️ NAME / MOBILE NO. / DEPARTMENT badalne se sabhi Subject Types ke liye badal jayenge (ye common hain); "
                    "'Allotted Class + SERIAL NO.' sirf upar chuni gayi Subject Type ('" + _p3_subj_type + "') ke liye save hoga, "
                    "baaki Subject Types ka data chhua nahi jaayega.")
@@ -2432,11 +2233,227 @@ elif choice == "P3 — Guardian Tutors List":
             st.rerun()
         if _e_delete:
             _p3_edit_reset_cls_state()
-            _fac = _fac.drop(index=_eidx).reset_index(drop=True)
-            save_faculty(_fac)
+            save_faculty(_fac.drop(index=_eidx).reset_index(drop=True))
             st.session_state.pop("p3_edit_idx", None)
             st.session_state["p3_fac_flash"] = "🗑️ Tutor हटा दिया गया।"
             st.rerun()
+
+    st.caption("ℹ️ **TOTAL NUMBER OF STUDENTS** अपने आप **SERIAL NO.** से calculate होता है (जैसे '1-10, 5-21' लिखने पर total = 27) — "
+               "इसे हाथ से भरने की ज़रूरत नहीं। किसी Tutor की Details बदलने या उसे Students Assign करने के लिए "
+               "उसकी लाइन के सामने **Actions** में ✏️ Edit / 📌 Assign दबाएँ।")
+
+    # ----------------------------------------------------------------
+    # 📋 LIST TABLE — TOTAL NUMBER OF STUDENTS ke baad Actions column
+    # (Actions me ✏️ Edit aur 📌 Assign button — Streamlit ki grid me
+    #  seedhe button nahi daal sakte, isliye table row-by-row banti hai)
+    # ----------------------------------------------------------------
+    # ---- 📊 P2 ki List se TOTAL aur YEAR-WISE TOTAL (table ke upar) ----
+    _p3_yr_series = (db["Current Year"].astype(str).map(normalize_course_year).str.strip()
+                     if "Current Year" in db.columns else pd.Series([], dtype=str))
+    _p3_yr_counts = _p3_yr_series[_p3_yr_series != ""].value_counts()
+    _p3_yr_order = ([y for y in COURSE_YEAR_OPTIONS if y in _p3_yr_counts.index]
+                    + [y for y in _p3_yr_counts.index if y not in COURSE_YEAR_OPTIONS])
+    _p3_yr_blank = int((_p3_yr_series == "").sum())
+    _sm_cols = st.columns(1 + len(_p3_yr_order) + (1 if _p3_yr_blank else 0))
+    _sm_cols[0].metric("👥 कुल Students (P2 List)", len(db))
+    for _i, _y in enumerate(_p3_yr_order, start=1):
+        _sm_cols[_i].metric(_y, int(_p3_yr_counts[_y]))
+    if _p3_yr_blank:
+        _sm_cols[-1].metric("Year खाली", _p3_yr_blank)
+
+    if _fac.empty:
+        st.info("📭 अभी List खाली है — ऊपर से फ़ाइल अपलोड करें, या नीचे ➕ से नया Tutor जोड़ें।")
+    else:
+        _sort_labels = {
+            "orig": "जैसी List में है",
+            "name": "Name of Faculty (A→Z)",
+            "dept": "पहले Department, फिर Name of Faculty (A→Z)",
+            "full": "Dr./Mr. समेत पूरे नाम से (A→Z)",
+            "dept_full": "पहले Department, फिर Dr./Mr. समेत Name of Faculty (A→Z)",
+        }
+        _sort_mode = st.radio("↕️ List कैसे लगाएँ", list(_sort_labels), format_func=lambda k: _sort_labels[k],
+                              horizontal=True, key="p3_sort_mode")
+        _fac_view = sort_faculty_view(_fac, _sort_mode)   # index wahi rehta hai, isliye Edit/Assign sahi Tutor par chalte hain
+        # ---- ☑️ SELECT + 🗑️ DELETE: list me se ek ya ek se zyada Tutors chunkar ek saath hatana ----
+        _all_idx = list(_fac_view.index)
+
+        def _p3_toggle_all(_idxs):
+            _v = bool(st.session_state.get("p3_sel_all", False))
+            for _i in _idxs:
+                st.session_state[f"p3_sel_{_i}"] = _v
+
+        def _p3_clear_selection():
+            for _k in [k for k in list(st.session_state.keys()) if k.startswith("p3_sel_")]:
+                st.session_state.pop(_k, None)
+            st.session_state.pop("p3_confirm_del", None)
+
+        _sel_idx = [i for i in _all_idx if st.session_state.get(f"p3_sel_{i}", False)]
+        _sb1, _sb2 = st.columns([2, 3])
+        with _sb1:
+            st.checkbox(f"☑️ सभी Select करें ({len(_all_idx)})", key="p3_sel_all",
+                        on_change=_p3_toggle_all, args=(_all_idx,))
+        with _sb2:
+            if _sel_idx:
+                if st.button(f"🗑️ चुने गए {len(_sel_idx)} Tutor(s) Delete करें", key="p3_bulk_delete_btn",
+                             type="secondary", use_container_width=True):
+                    st.session_state["p3_confirm_del"] = list(_sel_idx)
+                    st.rerun()
+            else:
+                st.caption("Delete करने के लिए नीचे List में Tutor के आगे ☑️ टिक करें।")
+
+        _confirm_del = [i for i in st.session_state.get("p3_confirm_del", []) if i in _fac.index]
+        if _confirm_del:
+            _names = [str(_fac.loc[i, "Faculty Name"]).strip() or "(बिना नाम)" for i in _confirm_del]
+            st.warning(f"⚠️ क्या आप पक्का इन {len(_confirm_del)} Tutor(s) को हमेशा के लिए हटाना चाहते हैं?  \n"
+                       + ", ".join(_names)
+                       + "  \n(Delete से पहले Tutors List की एक Backup copy अपने आप बन जाती है।)")
+            _dc1, _dc2 = st.columns(2)
+            with _dc1:
+                if st.button("✅ हाँ, Delete करें", type="primary", use_container_width=True, key="p3_bulk_delete_yes"):
+                    import shutil
+                    try:
+                        shutil.copyfile(FACULTY_FILE, FACULTY_FILE + ".bak")
+                    except Exception:
+                        pass
+                    _fac_new = _fac.drop(index=_confirm_del).reset_index(drop=True)
+                    save_faculty(_fac_new)
+                    _p3_clear_selection()
+                    st.session_state.pop("p3_sel_all", None)
+                    st.session_state.pop("p3_edit_idx", None)
+                    st.session_state.pop("p3_assign_idx", None)
+                    st.session_state["p3_fac_flash"] = f"🗑️ {len(_confirm_del)} Tutor(s) हटा दिए गए। अब List में {len(_fac_new)} Tutors हैं।"
+                    st.rerun()
+            with _dc2:
+                if st.button("✖️ नहीं, Cancel", use_container_width=True, key="p3_bulk_delete_no"):
+                    st.session_state.pop("p3_confirm_del", None)
+                    st.rerun()
+
+        _col_widths = [0.5, 0.5, 2.0, 1.3, 1.2, 1.0, 1.3, 1.0, 1.1, 1.1, 1.2]
+        _headers = ["☑️", "S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree", "Branch", "Year",
+                    "Serial No.", "Total Number of Students", "⚙️ Actions"]
+        _p3_tbl = st.container(key="p3_table")      # poori table ek card — styling CSS me (st-key-p3_table)
+        with _p3_tbl.container(key="p3_table_head"):
+            _hcols = st.columns(_col_widths)
+            for _hc, _htxt in zip(_hcols, _headers):
+                _hc.markdown(f"<div style='text-align:center; font-weight:700;'>{_htxt}</div>", unsafe_allow_html=True)
+
+        for _sn, (_aidx, _arow) in enumerate(_fac_view.iterrows(), start=1):
+            _mob_disp = _arow["Mobile Number"].strip() or MOBILE_BLANK
+            _tot_disp = _p3_total_from_serial(_arow[_p3_serial_col]) or _arow[_p3_total_col] or "—"
+            _row_box = _p3_tbl.container(key=f"p3_row_{'a' if _sn % 2 else 'b'}_{_aidx}")
+            with _row_box:
+                _rc = st.columns(_col_widths)
+                _ctr = lambda v: f"<div style='text-align:center;'>{v}</div>"      # Number hamesha beech me
+                _rc[0].checkbox("चुनें", key=f"p3_sel_{_aidx}", label_visibility="collapsed")
+                _rc = _rc[1:]
+                # Degree aur Year — Allotted Class text (jaise "PGDCA I Year") se alag-alag nikalte hain, har line ke liye
+                _deg_lines, _yr_lines = [], []
+                for _cl in str(_arow[_p3_class_col]).split("\n"):
+                    if _cl.strip():
+                        _dg, _yr = parse_allotted_class(_cl)
+                        _deg_lines.append(_dg or _cl.strip())
+                        _yr_lines.append(_yr or "—")
+                _rc[1].write(_arow["Faculty Name"].strip() or "(बिना नाम)")
+                _rc[2].write(_arow["Tutor Department"].strip() or "—")
+                _rc[3].markdown(_ctr(_mob_disp), unsafe_allow_html=True)
+                _rc[4].markdown("  \n".join(_deg_lines) or "—")
+                _rc[5].markdown(str(_arow[_p3_branch_col]).replace("\n", "  \n") or "—")
+                _rc[6].markdown("  \n".join(_yr_lines) or "—")
+                _rc[7].markdown(_ctr((_arow[_p3_serial_col].replace("\n", "<br>") or "—")), unsafe_allow_html=True)
+                _rc[8].markdown(_ctr(_tot_disp), unsafe_allow_html=True)
+                with _rc[9]:
+                    _ea1, _ea2 = st.columns(2)
+                    with _ea1:
+                        if st.button("✏️", key=f"p3_edit_btn_{_aidx}", use_container_width=True, help="Edit"):
+                            st.session_state["p3_edit_idx"] = _aidx
+                            st.session_state.pop("p3_assign_idx", None)
+                            st.rerun()
+                    with _ea2:
+                        if st.button("📌", key=f"p3_assign_btn_{_aidx}", use_container_width=True, help="Assign"):
+                            st.session_state["p3_assign_idx"] = _aidx
+                            st.session_state.pop("p3_edit_idx", None)
+                            st.rerun()
+
+            # ✏️ Jis Tutor ka Edit dabaya — Edit form usi ki row ke theek neeche khulta hai
+            if st.session_state.get("p3_edit_idx") == _aidx:
+                with _p3_tbl.container(key="p3_edit_inline"):
+                    _p3_render_edit_form(_aidx)
+
+        _dl = _fac_view.reset_index(drop=True).copy()
+        _dl.insert(0, "S.N.", range(1, len(_dl) + 1))
+        _dl["Mobile Number"] = _dl["Mobile Number"].map(lambda v: "" if str(v).strip("_ ").strip() == "" else v)
+        # ---- 🖨️ Print: P3 ki List ko seedha browser Print dialog se print karna ----
+        import html as _html
+        _pr_rows = []
+        for _pi, _pr in _fac_view.reset_index(drop=True).iterrows():
+            _dg_l, _yr_l = [], []
+            for _cl in str(_pr[_p3_class_col]).split("\n"):
+                if _cl.strip():
+                    _dg, _yr = parse_allotted_class(_cl)
+                    _dg_l.append(_dg or _cl.strip())
+                    _yr_l.append(_yr or "")
+            _mob = str(_pr["Mobile Number"]).strip()
+            _tot = _p3_total_from_serial(_pr[_p3_serial_col]) or str(_pr[_p3_total_col]).strip()
+            _ml = lambda v: "<br>".join(_html.escape(x.strip()) for x in str(v).split("\n"))
+            _pr_rows.append(
+                "<tr>" + "".join(td_aligned(c) for c in [
+                    _pi + 1, _html.escape(str(_pr["Faculty Name"]).strip()), _html.escape(str(_pr["Tutor Department"]).strip()),
+                    _html.escape(_mob) or MOBILE_BLANK, "<br>".join(_html.escape(x) for x in _dg_l),
+                    _ml(_pr[_p3_branch_col]), "<br>".join(_html.escape(x) for x in _yr_l),
+                    _ml(_pr[_p3_serial_col]), _html.escape(_tot)]) + "</tr>")
+        _pr_head = "".join(f'<th style="text-align:center;">{h}</th>' for h in ["S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree",
+                                                       "Major Subject" if _p3_subj_type == "Major Subject" else "Branch",
+                                                       "Year", "Serial No.", "Total Number of Students"])
+        _pr_title = _html.escape(st.session_state.get("ph_line1", "") or "")
+        _pr_summary = " &nbsp;|&nbsp; ".join(
+            [f"<b>Total Students:</b> {len(db)}"]
+            + [f"<b>{_html.escape(str(_y))}:</b> {int(_p3_yr_counts[_y])}" for _y in _p3_yr_order]
+            + ([f"<b>Year Blank:</b> {_p3_yr_blank}"] if _p3_yr_blank else []))
+        _pr_html = (f'<div style="text-align:center; font-family:Arial,sans-serif; margin-bottom:10px;">'
+                    f'<div style="font-weight:700; font-size:18px;">{_pr_title}</div>'
+                    f'<div style="font-weight:600; font-size:15px; margin-top:4px;">LIST OF GUARDIAN TUTORS</div></div>'
+                    f'<div style="font-family:Arial,sans-serif; font-size:13px; margin:6px 0 10px 0;">{_pr_summary}</div>'
+                    f'<table><thead><tr>{_pr_head}</tr></thead><tbody>{"".join(_pr_rows)}</tbody></table>')
+        print_button(_pr_html, label="🖨️ Print करें (यह List)")
+
+        _dlc1, _dlc2 = st.columns(2)
+        with _dlc1:
+            st.download_button("⬇️ CSV Download करें (सिर्फ़ देखने/print के लिए)", _dl.to_csv(index=False).encode("utf-8-sig"),
+                               file_name="guardian_tutors_list.csv", mime="text/csv", use_container_width=True)
+        with _dlc2:
+            # Backup Export: wahi columns jo P3 ki table me dikhte hain (Template jaisa format) —
+            # isi file ko "📤 फ़ाइल से List अपलोड करें" me dobara upload karke List wapas laayi ja sakti hai.
+            _bk_rows = []
+            for _bi, _br in _fac.reset_index(drop=True).iterrows():
+                _bd, _by = [], []
+                for _bc in str(_br[_p3_class_col]).split("\n"):
+                    if _bc.strip():
+                        _dg_b, _yr_b = parse_allotted_class(_bc)
+                        _bd.append(_dg_b or _bc.strip())
+                        _by.append(_yr_b or "")
+                _bmob = str(_br["Mobile Number"]).strip()
+                _bk_rows.append({
+                    "S.No.": str(_bi + 1),
+                    "Name of Faculty": str(_br["Faculty Name"]).strip(),
+                    "Department": str(_br["Tutor Department"]).strip(),
+                    "Mobile No.": "" if _bmob.strip("_ ") == "" else re.sub(r"\.0$", "", _bmob),
+                    "Degree": "\n".join(_bd),
+                    "Branch": "\n".join(x.strip() for x in str(_br[_p3_branch_col]).split("\n")),
+                    "Year": "\n".join(_by),
+                    "Serial No": "\n".join(x.strip() for x in str(_br[_p3_serial_col]).split("\n")),
+                    "Total Number of Students": _p3_total_from_serial(_br[_p3_serial_col]) or str(_br[_p3_total_col]).strip(),
+                })
+            _bk = pd.DataFrame(_bk_rows, columns=["S.No.", "Name of Faculty", "Department", "Mobile No.", "Degree", "Branch",
+                                                    "Year", "Serial No", "Total Number of Students"])
+            st.download_button("💾 Backup Export (Excel)",
+                               df_to_formatted_xlsx(_bk, sheet_name="Guardian Tutors"),
+                               file_name=f"guardian_tutors_backup_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx",
+                               mime=XLSX_MIME, use_container_width=True, key="p3_backup_dl",
+                               help="P3 की table वाले ही columns। इसी फ़ाइल को P3 → '📤 फ़ाइल से List अपलोड करें' में डालकर List वापस ला सकते हैं।")
+
+
+    # ➕ NAYA TUTOR JODEIN (function upar module-level me hai — P1 me bhi yahi form use hota hai)
+    p3_add_tutor_form(db, _fac, _dept_opts, _p3_subj_type, _p3_class_col, _p3_branch_col, _p3_serial_col, _p3_total_col)
 
     # ---- 📌 ASSIGN FORM (Actions column ke 📌 Assign button se khulta hai — P4 jaisi Assign process) ----
     _asidx = st.session_state.get("p3_assign_idx")
