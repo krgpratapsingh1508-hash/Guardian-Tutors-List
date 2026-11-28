@@ -1252,6 +1252,57 @@ def df_to_formatted_xlsx(df, sheet_name="Sheet1", header_notes=None, highlight_r
     return buf.getvalue()
 
 
+def p6_count_pdf(df, title, subtitle="", college=""):
+    """P6 Year-wise ginti ki table ka PDF (A4). reportlab na mile to None lautata hai (tab Print → Save as PDF)."""
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+        from xml.sax.saxutils import escape
+    except Exception:
+        return None
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=14 * mm, rightMargin=14 * mm,
+                            topMargin=12 * mm, bottomMargin=12 * mm, title=title)
+    h1 = ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=15, alignment=1, leading=19, textColor=colors.HexColor("#0F2A4A"))
+    h2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12, alignment=1, leading=16)
+    sm = ParagraphStyle("sm", fontName="Helvetica", fontSize=9.5, alignment=1, leading=13, textColor=colors.HexColor("#333333"))
+    cell = ParagraphStyle("cell", fontName="Helvetica", fontSize=10, leading=12.5)
+    hdr = ParagraphStyle("hdr", fontName="Helvetica-Bold", fontSize=10, leading=12.5, alignment=1, textColor=colors.white)
+    story = []
+    if str(college).strip():
+        story.append(Paragraph(escape(str(college).strip()), h1))
+        story.append(Spacer(1, 3 * mm))
+    story.append(Paragraph(escape(title), h2))
+    if subtitle:
+        story.append(Spacer(1, 1.5 * mm))
+        story.append(Paragraph(escape(subtitle), sm))
+    story.append(Spacer(1, 5 * mm))
+    cols = list(df.columns)
+    data = [[Paragraph(escape(str(c)), hdr) for c in cols]]
+    for row in df.astype(str).values.tolist():
+        data.append([Paragraph(escape(v), cell) if ci == 1 else v for ci, v in enumerate(row)])
+    avail = A4[0] - 28 * mm
+    widths = [16 * mm, avail - 16 * mm - 38 * mm, 38 * mm] if len(cols) == 3 else None
+    t = Table(data, colWidths=widths, repeatRows=1)
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F2A4A")),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#555555")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 1), (0, -1), "CENTER"),
+        ("ALIGN", (-1, 1), (-1, -1), "CENTER"),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 1), (-1, -1), 10),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F4F7FB")]),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(t)
+    doc.build(story)
+    return buf.getvalue()
+
+
 def header_sections_to_xlsx(sections, line1, line3, guardian, mobile, styles, sheet_name="Print List"):
     """P5 ka Print jaisa Excel: upar College / Course-Session / List Title / Guardian Tutor + Mobile ka Header,
     uske neeche Table. sections = [(line2_text, df), ...] — ek se zyada Class ho to har Class ke liye Header dobara.
@@ -3251,9 +3302,34 @@ elif choice == "P6 — Admin Panel":
             else:
                 _yw_tbl.insert(0, "S.No.", range(1, len(_yw_tbl) + 1))
                 show_list(_yw_tbl, use_container_width=True, hide_index=True)
-                st.download_button("⬇️ यह List CSV में Download करें", _yw_tbl.to_csv(index=False).encode("utf-8-sig"),
-                                   file_name=f"{_yw_year}_{_yw_label}_count.csv".replace(" ", "_").replace("/", "-"),
-                                   mime="text/csv", key="p6_yw_dl")
+                # ---- ⬇️ Download: CSV / Excel / PDF (file me column ke naam English me, taaki har jagah sahi dikhe) ----
+                _yw_year_en = {_YW_ALL: "All Years", _YW_BLANK: "Year Blank"}.get(_yw_year, _yw_year)
+                _yw_out = _yw_tbl.rename(columns={"कितने Students": "Number of Students"}).astype(str)
+                _yw_title = f"{_yw_year_en} - {_yw_label} wise Number of Students"
+                _yw_fname = re.sub(r"[^A-Za-z0-9.()_-]+", "_", f"{_yw_year_en}_{_yw_label}_count").strip("_")
+                _yw_total = int(pd.to_numeric(_yw_tbl["कितने Students"]).sum())
+                _dc1, _dc2, _dc3 = st.columns(3)
+                with _dc1:
+                    st.download_button("⬇️ CSV", _yw_out.to_csv(index=False).encode("utf-8-sig"),
+                                       file_name=f"{_yw_fname}.csv", mime="text/csv", key="p6_yw_dl",
+                                       use_container_width=True)
+                with _dc2:
+                    st.download_button("📗 Excel", df_to_formatted_xlsx(_yw_out, sheet_name=f"{_yw_year_en} {_yw_label}"[:31]),
+                                       file_name=f"{_yw_fname}.xlsx", mime=XLSX_MIME, key="p6_yw_xlsx",
+                                       use_container_width=True)
+                with _dc3:
+                    _yw_pdf = p6_count_pdf(_yw_out, _yw_title,
+                                           f"Total Students ({_yw_year_en}): {len(_yw_db)}   |   "
+                                           f"Different {_yw_label}: {len(_yw_tbl)}   |   Sum of counts: {_yw_total}",
+                                           st.session_state.get("ph_line1", ""))
+                    if _yw_pdf:
+                        st.download_button("📕 PDF", _yw_pdf, file_name=f"{_yw_fname}.pdf", mime="application/pdf",
+                                           key="p6_yw_pdf", use_container_width=True)
+                    else:
+                        # reportlab install na ho to: browser ka Print → "Save as PDF"
+                        import html as _h
+                        print_button(f'<h3 style="text-align:center;">{_h.escape(_yw_title)}</h3>'
+                                     + df_to_print_html(_yw_out), label="📕 PDF (Print → Save as PDF)")
 
         st.markdown("---")
         st.markdown("**🎓 Degree / Major / Minor / MDC / Vocational / PW-AP-CE — कितनी-कितनी हैं**")
