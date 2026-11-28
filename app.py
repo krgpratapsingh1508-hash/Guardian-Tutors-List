@@ -3191,10 +3191,8 @@ elif choice == "P6 — Admin Panel":
             _YW_ALL = "📚 सभी Years"
             _YW_BLANK = "Year खाली"
             _yw_opts = _yw_present + ([_YW_BLANK] if (_yw_years == "").any() else []) + [_YW_ALL]
-            _SUBJ_COLS = [c for c in ["Branch", "Minor Subjects", "Vocational Subjects", "MDC Subjects", "PW/Ap/CE Subjects"]
-                          if c in db.columns]
             _yw_what = {
-                "📘 Subject (सभी Subjects — Major + Minor + Vocational + MDC + PW/Ap/CE)": "__ALL_SUBJ__",
+                "📘 Subject": "Subject",
                 "🎓 Degree": "Degree",
                 "🌿 Branch / Major Subject": "Branch",
                 "📗 Minor Subjects": "Minor Subjects",
@@ -3202,7 +3200,7 @@ elif choice == "P6 — Admin Panel":
                 "🧩 MDC Subjects": "MDC Subjects",
                 "📝 PW/Ap/CE Subjects": "PW/Ap/CE Subjects",
             }
-            _yw_what = {k: v for k, v in _yw_what.items() if v == "__ALL_SUBJ__" and _SUBJ_COLS or v in db.columns}
+            _yw_what = {k: v for k, v in _yw_what.items() if v in db.columns}
             _ywc1, _ywc2 = st.columns(2)
             with _ywc1:
                 _yw_year = st.selectbox("1️⃣ कौन सा Year?", _yw_opts, key="p6_yw_year")
@@ -3228,7 +3226,7 @@ elif choice == "P6 — Admin Panel":
                             out.append(v)
                 return out
 
-            for _cc in set(_SUBJ_COLS + [c for c in _yw_what.values() if c in db.columns]):
+            for _cc in [_yw_col]:
                 for _v in db[_cc].astype(str).str.split(",").explode():
                     _v = re.sub(r"\s+", " ", str(_v)).strip()
                     if _v:
@@ -3237,27 +3235,11 @@ elif choice == "P6 — Admin Panel":
             _yw_canon = {k: max(d, key=d.get) for k, d in _yw_canon.items()}
             _yw_fix = lambda v: _yw_canon.get(v.lower(), v)
 
-            if _yw_col == "__ALL_SUBJ__":
-                _yw_rows = []
-                _type_lbl = {"Branch": "Major", "Minor Subjects": "Minor", "Vocational Subjects": "Vocational",
-                             "MDC Subjects": "MDC", "PW/Ap/CE Subjects": "PW/Ap/CE"}
-                for _c in _SUBJ_COLS:
-                    _yw_rows += [(_yw_fix(_v), _type_lbl[_c]) for _v in _yw_flat(_c)]
-                _yw_df = pd.DataFrame(_yw_rows, columns=["Subject", "Type"])
-                if not _yw_df.empty:
-                    _yw_tbl = (_yw_df.groupby("Subject").agg(
-                        **{"कितने Students": ("Type", "size"),
-                           "कहाँ-कहाँ (Major / Minor …)": ("Type", lambda t: ", ".join(
-                               f"{k} {n}" for k, n in t.value_counts().items()))})
-                        .sort_values("कितने Students", ascending=False).reset_index())
-                else:
-                    _yw_tbl = pd.DataFrame()
-                _yw_label = "Subject"
-            else:
-                _yw_vals = [_yw_fix(_v) for _v in _yw_flat(_yw_col)]
-                _yw_tbl = (pd.Series(_yw_vals).value_counts().rename_axis(_yw_pick.split(" ", 1)[1])
-                           .reset_index(name="कितने Students")) if _yw_vals else pd.DataFrame()
-                _yw_label = _yw_pick.split(" ", 1)[1]
+            # Chune gaye column (jaise "Subject") se — har value ke saamne kitne Students
+            _yw_label = _yw_pick.split(" ", 1)[1]
+            _yw_vals = [_yw_fix(_v) for _v in _yw_flat(_yw_col)]
+            _yw_tbl = (pd.Series(_yw_vals).value_counts().rename_axis(_yw_label)
+                       .reset_index(name="कितने Students")) if _yw_vals else pd.DataFrame()
             _m1, _m2 = st.columns(2)
             _m1.metric(f"👥 {_yw_year} — कुल Students", len(_yw_db))
             _m2.metric(f"🔢 अलग-अलग {_yw_label}", len(_yw_tbl))
