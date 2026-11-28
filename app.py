@@ -1341,16 +1341,36 @@ def _fill_header_ws(ws, sections, line1, line3, guardian, mobile, styles):
             ws.row_dimensions[r].height = max(22, _lines(text, size) * _pt(size) * 1.35 + 6)
             r += 1
         # Guardian Tutor (baayi taraf) aur Mobile (daayi taraf)
-        split = max(1, ncols // 2) if ncols > 2 else 1
-        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=split)
-        ws.merge_cells(start_row=r, start_column=split + 1, end_row=r, end_column=ncols)
-        g = ws.cell(row=r, column=1, value=f"Name of Guardian Tutor - {guardian}" if guardian else "Name of Guardian Tutor - ")
-        m = ws.cell(row=r, column=split + 1, value=f"Mobile No- {mobile}")
-        g.font = m.font = Font(name="Calibri", bold=True, size=11)
-        g.alignment = Alignment(horizontal="left", vertical="center")
-        m.alignment = Alignment(horizontal="right", vertical="center")
-        ws.row_dimensions[r].height = 24
-        r += 2
+        # Guardian Tutor ke naam ko utne columns milte hain jitne me poora naam aa jaye (pehle sirf aadhe columns milte
+        # the, aur bagal wala Mobile cell naam ko dhak deta tha). Ek line me dono na samaayein to alag-alag line me.
+        g_txt = f"Name of Guardian Tutor - {guardian}" if guardian else "Name of Guardian Tutor - "
+        m_txt = f"Mobile No- {mobile}"
+        need_g, need_m = len(g_txt) * 1.2 + 2, len(m_txt) * 1.2 + 2      # bold text thoda chauda hota hai
+        split = None
+        for k in range(1, ncols):
+            if sum(widths[:k]) >= need_g and sum(widths[k:]) >= need_m:
+                split = k
+                break
+        bold = Font(name="Calibri", bold=True, size=11)
+        if split is not None:
+            ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=split)
+            ws.merge_cells(start_row=r, start_column=split + 1, end_row=r, end_column=ncols)
+            g = ws.cell(row=r, column=1, value=g_txt)
+            m = ws.cell(row=r, column=split + 1, value=m_txt)
+            g.font = m.font = bold
+            g.alignment = Alignment(horizontal="left", vertical="center")
+            m.alignment = Alignment(horizontal="right", vertical="center")
+            ws.row_dimensions[r].height = 24
+            r += 2
+        else:
+            for txt, side in ((g_txt, "left"), (m_txt, "right")):
+                ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=ncols)
+                c = ws.cell(row=r, column=1, value=txt)
+                c.font = bold
+                c.alignment = Alignment(horizontal=side, vertical="center", wrap_text=True)
+                ws.row_dimensions[r].height = max(22, math.ceil(len(txt) * 1.2 / max(10, total_w)) * 16 + 6)
+                r += 1
+            r += 1
         # Table header
         for ci, col in enumerate(d.columns, start=1):
             c = ws.cell(row=r, column=ci, value=str(col))
