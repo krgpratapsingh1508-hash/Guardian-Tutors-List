@@ -2749,7 +2749,7 @@ elif choice == "P5 — Print Panel":
         if st.session_state.get("ph_all_mode"):
             st.caption("📚 **सभी Lists** चुनी हैं — Print में पहले List 1, फिर उसके बाद अपने आप List 2 … (हर List नए पेज से, "
                        "अपने Header और S.No के साथ)। Excel फ़ाइल का नाम Guardian Tutor का नाम होगा और हर List की अलग Sheet बनेगी "
-                       "(Sheet का नाम: Subject + Year + (Serial No.))।")
+                       "(Sheet का नाम: Degree + Branch + Year + (Serial No.))।")
 
     _blank_line = "&nbsp;" * 22
 
@@ -2994,8 +2994,12 @@ elif choice == "P5 — Print Panel":
                     _l_br = _ld["b"].strip()
                     _l_dg, _l_yr = parse_allotted_class(_ld["c"])
                     _l_yr_lbl = COURSE_YEAR_PRINT_LABELS.get(_l_yr, _l_yr)
-                    _l_subj = _l_br if _l_br and _l_br.upper() != "ALL" else _l_dg
-                    _l_sheet = f"{_l_subj} {_l_yr_lbl}".strip() + (f" ({_ld['s'].strip()})" if _ld["s"].strip() else "")
+                    # Sheet ka naam: Degree + Branch + Year + (Serial) — Branch ALL/khaali ho to sirf Degree
+                    _l_parts = [_l_dg.strip()]
+                    if _l_br and _l_br.upper() != "ALL" and _l_br.lower() != _l_dg.strip().lower():
+                        _l_parts.append(_l_br)
+                    _l_parts.append(str(_l_yr_lbl).strip())
+                    _l_sheet = " ".join(x for x in _l_parts if x) + (f" ({_ld['s'].strip()})" if _ld["s"].strip() else "")
                     _l_line2_xl = _ld["label"] + (f"\n{_sess_txt}" if _sess_txt else "")
                     _l_line2_html = _ld["label"] + (f"<br>{_sess_txt}" if _sess_txt else "")
                     _l_line3 = (f"{_title3}, Major Subject - {_l_br}" if _title3 else f"Major Subject - {_l_br}") \
@@ -3031,7 +3035,7 @@ elif choice == "P5 — Print Panel":
                     st.download_button(
                         f"📗 Excel Download करें ({len(_all_sheets)} Sheets)", _all_xl,
                         file_name=f"{_all_fname}.xlsx", mime=XLSX_MIME, use_container_width=True, key="p5_xlsx_all_dl",
-                        help="फ़ाइल का नाम Guardian Tutor का नाम — अंदर हर List की अलग Sheet (Subject + Year + (Serial No.))।")
+                        help="फ़ाइल का नाम Guardian Tutor का नाम — अंदर हर List की अलग Sheet (Degree + Branch + Year + (Serial No.))।")
                     st.download_button(
                         "⬇️ CSV Download करें (बिना Header)",
                         preview_df.to_csv(index=False).encode("utf-8-sig"),
