@@ -3238,8 +3238,11 @@ elif choice == "P6 — Admin Panel":
             # Chune gaye column (jaise "Subject") se — har value ke saamne kitne Students
             _yw_label = _yw_pick.split(" ", 1)[1]
             _yw_vals = [_yw_fix(_v) for _v in _yw_flat(_yw_col)]
+            # A → Z (alphabet ke kram me) — chhote/bade akshar ka fark nahi
             _yw_tbl = (pd.Series(_yw_vals).value_counts().rename_axis(_yw_label)
                        .reset_index(name="कितने Students")) if _yw_vals else pd.DataFrame()
+            if not _yw_tbl.empty:
+                _yw_tbl = _yw_tbl.sort_values(_yw_label, key=lambda c: c.str.lower(), kind="stable").reset_index(drop=True)
             _m1, _m2 = st.columns(2)
             _m1.metric(f"👥 {_yw_year} — कुल Students", len(_yw_db))
             _m2.metric(f"🔢 अलग-अलग {_yw_label}", len(_yw_tbl))
