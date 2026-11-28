@@ -1265,6 +1265,43 @@ def header_sections_to_xlsx(sections, line1, line3, guardian, mobile, styles, sh
     wb = Workbook()
     ws = wb.active
     ws.title = sheet_name[:31]
+    _fill_header_ws(ws, sections, line1, line3, guardian, mobile, styles)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def header_multi_sheet_xlsx(sheets, line1, guardian, mobile, styles):
+    """Ek Guardian Tutor ki har List ki alag Sheet. sheets = [(sheet_name, line2, line3, df), ...]
+    Sheet ka naam: Subject + Year + (Serial) — Excel ki 31 akshar wali seema aur mana akshar apne aap sambhale jaate hain."""
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    used = set()
+    for name, line2, line3, d in sheets:
+        nm = re.sub(r"[\\/:*?\[\]]+", " ", str(name or "List"))
+        nm = re.sub(r"\s+", " ", nm).strip().strip("'")[:31].strip() or "List"
+        base, k = nm, 2
+        while nm.lower() in used:
+            suf = f" ({k})"
+            nm = base[:31 - len(suf)].rstrip() + suf
+            k += 1
+        used.add(nm.lower())
+        _fill_header_ws(wb.create_sheet(title=nm), [(line2, d)], line1, line3, guardian, mobile, styles)
+    if not wb.worksheets:
+        wb.create_sheet(title="List")
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _fill_header_ws(ws, sections, line1, line3, guardian, mobile, styles):
+    """Ek worksheet me Print jaisa Header + Table likhta hai (header_sections_to_xlsx / header_multi_sheet_xlsx dono ke liye)."""
+    import math
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.pagebreak import Break
+
     thin = Side(style="thin", color="111111")
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     ncols = max(len(d.columns) for _, d in sections) if sections else 1
@@ -1342,9 +1379,6 @@ def header_sections_to_xlsx(sections, line1, line3, guardian, mobile, styles, sh
     ws.page_setup.fitToHeight = 0
     ws.page_margins.left = ws.page_margins.right = 0.3
     ws.page_margins.top = ws.page_margins.bottom = 0.3
-    buf = io.BytesIO()
-    wb.save(buf)
-    return buf.getvalue()
 
 
 # ==========================================================
@@ -2553,6 +2587,7 @@ elif choice == "P5 — Print Panel":
     st.session_state["ph_allotted_lines"] = []
     st.session_state["ph_sel_defs"] = []
     st.session_state["ph_line_opts"] = []
+    st.session_state["ph_all_mode"] = False
     if _p5_current_pick and _p5_current_pick in _p5_opts_early:
         _p5_row_early = _p5_opts_early[_p5_current_pick]
         _cls_lines = [c.strip() for c in str(_p5_row_early["Department"]).split("\n")]
@@ -2588,6 +2623,7 @@ elif choice == "P5 — Print Panel":
                 st.session_state["ph_line_pick"] = _line_opts[0]
             _pk = st.session_state["ph_line_pick"]
             _sel_defs = _defs if _pk == _ALL_LISTS_OPT else [_defs[_line_opts.index(_pk)]]
+            st.session_state["ph_all_mode"] = (_pk == _ALL_LISTS_OPT)
         else:
             _sel_defs = _defs
         st.session_state["ph_line_opts"] = _line_opts
@@ -2710,6 +2746,10 @@ elif choice == "P5 — Print Panel":
     if st.session_state.get("ph_line_opts"):
         st.selectbox("📋 इस Tutor की एक से ज़्यादा List हैं — कौन सी List Print करनी है?",
                      st.session_state["ph_line_opts"], key="ph_line_pick")
+        if st.session_state.get("ph_all_mode"):
+            st.caption("📚 **सभी Lists** चुनी हैं — Print में पहले List 1, फिर उसके बाद अपने आप List 2 … (हर List नए पेज से, "
+                       "अपने Header और S.No के साथ)। Excel फ़ाइल का नाम Guardian Tutor का नाम होगा और हर List की अलग Sheet बनेगी "
+                       "(Sheet का नाम: Subject + Year + (Serial No.))।")
 
     _blank_line = "&nbsp;" * 22
 
@@ -2757,11 +2797,12 @@ elif choice == "P5 — Print Panel":
     # 1..N Serial milta hai, aur Tutor ke Serial range wale Students hi List me aate hain. ----
     _p5_guardian_active = st.session_state.ph_guardian_name.strip()
     _serial_map = {}      # {db index: us Student ka P3 wala Serial No. (apni Class ki A-Z list me)}
+    _list_map = {}        # {db index: Tutor ki kaun si List (ph_sel_defs me number)} — "सभी Lists" Print/Excel ke liye
     if _p5_guardian_active and _p5_pick != _p5_blank_opt:
         _p5_trow = _p5_opts[_p5_pick]
         _nk5 = lambda v: re.sub(r"[^a-z0-9]", "", str(v).lower())
         _keep5, _diag5 = [], []
-        for _d5 in st.session_state.get("ph_sel_defs", []):
+        for _dn5, _d5 in enumerate(st.session_state.get("ph_sel_defs", [])):
             _c5, _b5, _s5 = _d5["c"], _d5["b"].strip(), _d5["s"]
             _dg5, _yr5 = parse_allotted_class(_c5)
             _rg5 = _p3_parse_ranges(_s5)[0]
@@ -2778,6 +2819,7 @@ elif choice == "P5 — Print Panel":
                 for _n5 in range(_a5, min(_z5, len(_idx5)) + 1):
                     _keep5.append(_idx5[_n5 - 1])
                     _serial_map[_idx5[_n5 - 1]] = _n5
+                    _list_map.setdefault(_idx5[_n5 - 1], _dn5)
             _diag5.append(f"{_c5.strip()} / Branch: {_b5 or '—'} → P2 में {len(_idx5)} Students, "
                           f"Serial: {_s5.strip() or 'खाली'}")
         pp_view = pp_view[pp_view.index.isin(_keep5)]
@@ -2811,6 +2853,7 @@ elif choice == "P5 — Print Panel":
         pp_view["Roll No."] = _roll
         _roll_label = " / ".join(_roll_used) or "Roll No."
     pp_view["_p5_serial"] = [_serial_map.get(_i, 0) for _i in pp_view.index]
+    pp_view["_p5_list"] = [_list_map.get(_i, -1) for _i in pp_view.index]
 
     st.caption(f"कुल {len(pp_view)} records मिले।")
 
@@ -2894,6 +2937,7 @@ elif choice == "P5 — Print Panel":
             _order = pd.DataFrame({"empty": _name_key == "", "ser": _pp_sorted["_p5_serial"] if _p5_serial_mode else 0,
                                    "name": _name_key}).sort_values(["empty", "ser", "name"], kind="stable").index
             _serial_ordered = _pp_sorted.loc[_order, "_p5_serial"].reset_index(drop=True)
+            _list_ordered = _pp_sorted.loc[_order, "_p5_list"].reset_index(drop=True)
             _raw_print_df = _pp_sorted.loc[_order, pp_cols].reset_index(drop=True)
             _cy_ordered = (
                 _pp_sorted.loc[_order, "Current Year"].astype(str).map(normalize_course_year).reset_index(drop=True)
@@ -2933,100 +2977,160 @@ elif choice == "P5 — Print Panel":
 
             st.markdown("---")
             st.subheader("🖨️ Print / Export")
-            # ---- Excel: Print jaisa Header (College / Course-Session / List Title / Tutor + Mobile) upar, Table neeche ----
-            _xl_allotted = st.session_state.get("ph_allotted_lines") or []
-            if _xl_allotted:
-                _xl_line2 = "\n".join(_xl_allotted) + (f"\n{_sess_txt}" if _sess_txt else "")
-            else:
-                _xl_line2 = st.session_state.ph_line2
-            _xl_sections = []
-            if len(_p5_classes_present) > 1:
-                for _cls_val in _p5_classes_present:
-                    _m = (_cy_ordered == _cls_val).values
-                    _d = _raw_print_df[_m].reset_index(drop=True)
-                    if _d.empty:
-                        continue
-                    _d.insert(0, "S.No", list(_serial_ordered[_m]) if _p5_serial_mode else range(1, len(_d) + 1))
-                    _d = _d.rename(columns=PRINT_LABEL_OVERRIDES)
-                    for _pc in _d.columns:
+            _p5_defs_all = st.session_state.get("ph_sel_defs", [])
+            if st.session_state.get("ph_all_mode") and _p5_guardian_active and len(_p5_defs_all) > 1:
+                # ---- 📚 सभी Lists: har List alag — Print me ek ke baad ek (har List naye page se),
+                # Excel me har List ki alag Sheet; file ka naam = Guardian Tutor ka naam ----
+                _gname = st.session_state.ph_guardian_name.strip()
+                _all_sheets, _all_html = [], []
+                for _ln, _ld in enumerate(_p5_defs_all):
+                    _lm = (_list_ordered == _ln).values
+                    _ldf = _raw_print_df[_lm].reset_index(drop=True)
+                    _ldf.insert(0, "S.No", list(_serial_ordered[_lm]) if _p5_serial_mode else range(1, len(_ldf) + 1))
+                    _ldf = _ldf.rename(columns=PRINT_LABEL_OVERRIDES)
+                    for _pc in _ldf.columns:
                         if _pc != "S.No":
-                            _d[_pc] = _d[_pc].map(_p5_name_case)
-                    _lbl = COURSE_YEAR_PRINT_LABELS.get(_cls_val, _cls_val.upper())
-                    _l2 = (f"{_course_txt} {_lbl} ({_sess_txt})" if _course_txt and _sess_txt
-                           else (f"{_lbl} ({_sess_txt})" if _sess_txt else f"{_course_txt} {_lbl}".strip()))
-                    _xl_sections.append((_l2, _d))
+                            _ldf[_pc] = _ldf[_pc].map(_p5_name_case)
+                    _l_br = _ld["b"].strip()
+                    _l_dg, _l_yr = parse_allotted_class(_ld["c"])
+                    _l_yr_lbl = COURSE_YEAR_PRINT_LABELS.get(_l_yr, _l_yr)
+                    _l_subj = _l_br if _l_br and _l_br.upper() != "ALL" else _l_dg
+                    _l_sheet = f"{_l_subj} {_l_yr_lbl}".strip() + (f" ({_ld['s'].strip()})" if _ld["s"].strip() else "")
+                    _l_line2_xl = _ld["label"] + (f"\n{_sess_txt}" if _sess_txt else "")
+                    _l_line2_html = _ld["label"] + (f"<br>{_sess_txt}" if _sess_txt else "")
+                    _l_line3 = (f"{_title3}, Major Subject - {_l_br}" if _title3 else f"Major Subject - {_l_br}") \
+                        if _l_br and _l_br.upper() != "ALL" else _title3
+                    _all_sheets.append((_l_sheet, _l_line2_xl, _l_line3, _ldf))
+                    _saved_l3 = st.session_state.ph_line3
+                    st.session_state.ph_line3 = _l_line3
+                    _l_hdr = _build_header_html("Arial, sans-serif", line2_override=_l_line2_html)
+                    st.session_state.ph_line3 = _saved_l3
+                    _brk = "" if _ln == 0 else "page-break-before:always; break-before:page;"
+                    _all_html.append(
+                        f'<div style="{_brk}"><div style="margin-bottom:10px;">{_l_hdr}'
+                        f'<hr style="border:none; border-top:2px solid {st.session_state.ph_color1}; margin-top:10px;"></div>'
+                        + (df_to_print_html(_ldf) if not _ldf.empty else
+                           '<p style="text-align:center;">इस List में कोई Student नहीं मिला।</p>') + '</div>')
+                _all_xl = header_multi_sheet_xlsx(
+                    _all_sheets, st.session_state.ph_line1, _gname,
+                    st.session_state.ph_guardian_mobile.strip() or MOBILE_BLANK,
+                    {1: (st.session_state.ph_size1, st.session_state.ph_color1),
+                     2: (st.session_state.ph_size2, st.session_state.ph_color2),
+                     3: (st.session_state.ph_size3, st.session_state.ph_color3)})
+                _all_fname = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", _gname)
+                _all_fname = re.sub(r"\s+", " ", _all_fname).strip()[:120].strip() or "Guardian Tutor"
+                _all_html_doc = "".join(_all_html)
+                st.caption(f"📚 **{_gname}** की {len(_all_sheets)} Lists: "
+                           + " | ".join(f"{_i + 1}. {_sh[0]} ({len(_sh[3])} Students)" for _i, _sh in enumerate(_all_sheets)))
+                _ac1, _ac2 = st.columns(2)
+                with _ac1:
+                    print_button(_all_html_doc, label="🖨️ सभी Lists Print करें (एक के बाद एक)")
+                    print_button(_all_html_doc, label="📗🖨️ Excel Download + सभी Lists Print",
+                                 dl_bytes=_all_xl, dl_name=f"{_all_fname}.xlsx", dl_mime=XLSX_MIME)
+                with _ac2:
+                    st.download_button(
+                        f"📗 Excel Download करें ({len(_all_sheets)} Sheets)", _all_xl,
+                        file_name=f"{_all_fname}.xlsx", mime=XLSX_MIME, use_container_width=True, key="p5_xlsx_all_dl",
+                        help="फ़ाइल का नाम Guardian Tutor का नाम — अंदर हर List की अलग Sheet (Subject + Year + (Serial No.))।")
+                    st.download_button(
+                        "⬇️ CSV Download करें (बिना Header)",
+                        preview_df.to_csv(index=False).encode("utf-8-sig"),
+                        file_name=f"{_all_fname}.csv", mime="text/csv", use_container_width=True, key="p5_csv_all_dl")
             else:
-                _xl_sections.append((_xl_line2, preview_df))
-            _xl_bytes = header_sections_to_xlsx(
-                _xl_sections, st.session_state.ph_line1, st.session_state.ph_line3,
-                st.session_state.ph_guardian_name.strip(),
-                st.session_state.ph_guardian_mobile.strip() or MOBILE_BLANK,
-                {1: (st.session_state.ph_size1, st.session_state.ph_color1),
-                 2: (st.session_state.ph_size2, st.session_state.ph_color2),
-                 3: (st.session_state.ph_size3, st.session_state.ph_color3)})
-            # Excel ka file name: "Degree (Branch) Year (Serial No.) - Faculty Name.xlsx"
-            _xl_parts = []
-            for _d in st.session_state.get("ph_sel_defs", []):
-                _dg, _yr = parse_allotted_class(_d["c"])
-                _br = _d["b"].strip()
-                _sr = str(_d.get("s", "")).strip()
-                _xl_parts.append((f"{_dg}" + (f" ({_br})" if _br else "") + (f" {_yr}" if _yr else "")
-                                  + (f" ({_sr})" if _sr else "")).strip())
-            if not _xl_parts:
-                _xl_parts = [_course_txt or "List"]
-            _xl_fname = ", ".join(dict.fromkeys(p for p in _xl_parts if p))
-            if st.session_state.ph_guardian_name.strip():
-                _xl_fname += f" - {st.session_state.ph_guardian_name.strip()}"
-            _xl_fname = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", _xl_fname)
-            _xl_fname = re.sub(r"\s+", " ", _xl_fname).strip()[:120].strip() or "print_panel_list"
-            pr_col1, pr_col2 = st.columns(2)
-            _p5_dl = dict(dl_bytes=_xl_bytes, dl_name=f"{_xl_fname}.xlsx", dl_mime=XLSX_MIME)
-            with pr_col2:
-                st.download_button(
-                    "📗 Excel Download करें (Header के साथ)", _xl_bytes,
-                    file_name=f"{_xl_fname}.xlsx", mime=XLSX_MIME, use_container_width=True, key="p5_xlsx_dl",
-                    help="Print जैसा Header ऊपर और Table नीचे — Excel में खोलकर वैसा ही दिखेगा।")
-                st.download_button(
-                    "⬇️ CSV Download करें (बिना Header)",
-                    preview_df.to_csv(index=False).encode("utf-8-sig"),
-                    file_name="print_panel_list.csv", mime="text/csv", use_container_width=True,
-                )
-            with pr_col1:
-                if len(_p5_classes_present) > 1:
-                    st.caption(f"ℹ️ इस Tutor की {len(_p5_classes_present)} अलग-अलग Class मिलीं — Print में हर Class के लिए "
-                               "यह Header (ऊपर वाला) दोबारा शुरू होगा, अपने S.No के साथ।")
-                    _sections = []
-                    for _cls_val in _p5_classes_present:
-                        _cls_mask = (_cy_ordered == _cls_val).values
-                        _cls_raw = _raw_print_df[_cls_mask].reset_index(drop=True)
-                        if _cls_raw.empty:
-                            continue
-                        _cls_print_df = _cls_raw.copy()
-                        _cls_print_df.insert(0, "S.No", list(_serial_ordered[_cls_mask]) if _p5_serial_mode
-                                            else range(1, len(_cls_print_df) + 1))
-                        _cls_preview = _cls_print_df.rename(columns=PRINT_LABEL_OVERRIDES)
-                        for _pcol in _cls_preview.columns:
-                            if _pcol == "S.No":
-                                continue
-                            _cls_preview[_pcol] = _cls_preview[_pcol].map(_p5_name_case)
-                        _cls_label = COURSE_YEAR_PRINT_LABELS.get(_cls_val, _cls_val.upper())
-                        _cls_line2 = (f"{_course_txt} {_cls_label} ({_sess_txt})" if _course_txt and _sess_txt
-                                      else (f"{_cls_label} ({_sess_txt})" if _sess_txt
-                                            else f"{_course_txt} {_cls_label}".strip()))
-                        _cls_hdr = (f'<div style="margin-bottom:10px; margin-top:18px;">'
-                                    f'{_build_header_html("Arial, sans-serif", line2_override=_cls_line2)}'
-                                    f'<hr style="border:none; border-top:2px solid {st.session_state.ph_color1}; margin-top:10px;"></div>')
-                        _sections.append(_cls_hdr + df_to_print_html(_cls_preview))
-                    _p5_html = "".join(_sections)
-                    print_button(_p5_html, label="📗🖨️ Excel Download + Print (हर Class अलग से)", **_p5_dl)
-                    print_button(_p5_html, label="🖨️ Print करें (हर Class अलग से)")
+                # ---- Excel: Print jaisa Header (College / Course-Session / List Title / Tutor + Mobile) upar, Table neeche ----
+                _xl_allotted = st.session_state.get("ph_allotted_lines") or []
+                if _xl_allotted:
+                    _xl_line2 = "\n".join(_xl_allotted) + (f"\n{_sess_txt}" if _sess_txt else "")
                 else:
-                    _table_html = df_to_print_html(preview_df)
-                    _hdr = (f'<div style="margin-bottom:10px;">{_build_header_html("Arial, sans-serif")}'
-                            f'<hr style="border:none; border-top:2px solid {st.session_state.ph_color1}; margin-top:10px;"></div>')
-                    _p5_html = _hdr + _table_html
-                    print_button(_p5_html, label="📗🖨️ Excel Download + Print एक साथ", **_p5_dl)
-                    print_button(_p5_html, label="🖨️ Print करें")
+                    _xl_line2 = st.session_state.ph_line2
+                _xl_sections = []
+                if len(_p5_classes_present) > 1:
+                    for _cls_val in _p5_classes_present:
+                        _m = (_cy_ordered == _cls_val).values
+                        _d = _raw_print_df[_m].reset_index(drop=True)
+                        if _d.empty:
+                            continue
+                        _d.insert(0, "S.No", list(_serial_ordered[_m]) if _p5_serial_mode else range(1, len(_d) + 1))
+                        _d = _d.rename(columns=PRINT_LABEL_OVERRIDES)
+                        for _pc in _d.columns:
+                            if _pc != "S.No":
+                                _d[_pc] = _d[_pc].map(_p5_name_case)
+                        _lbl = COURSE_YEAR_PRINT_LABELS.get(_cls_val, _cls_val.upper())
+                        _l2 = (f"{_course_txt} {_lbl} ({_sess_txt})" if _course_txt and _sess_txt
+                               else (f"{_lbl} ({_sess_txt})" if _sess_txt else f"{_course_txt} {_lbl}".strip()))
+                        _xl_sections.append((_l2, _d))
+                else:
+                    _xl_sections.append((_xl_line2, preview_df))
+                _xl_bytes = header_sections_to_xlsx(
+                    _xl_sections, st.session_state.ph_line1, st.session_state.ph_line3,
+                    st.session_state.ph_guardian_name.strip(),
+                    st.session_state.ph_guardian_mobile.strip() or MOBILE_BLANK,
+                    {1: (st.session_state.ph_size1, st.session_state.ph_color1),
+                     2: (st.session_state.ph_size2, st.session_state.ph_color2),
+                     3: (st.session_state.ph_size3, st.session_state.ph_color3)})
+                # Excel ka file name: "Degree (Branch) Year (Serial No.) - Faculty Name.xlsx"
+                _xl_parts = []
+                for _d in st.session_state.get("ph_sel_defs", []):
+                    _dg, _yr = parse_allotted_class(_d["c"])
+                    _br = _d["b"].strip()
+                    _sr = str(_d.get("s", "")).strip()
+                    _xl_parts.append((f"{_dg}" + (f" ({_br})" if _br else "") + (f" {_yr}" if _yr else "")
+                                      + (f" ({_sr})" if _sr else "")).strip())
+                if not _xl_parts:
+                    _xl_parts = [_course_txt or "List"]
+                _xl_fname = ", ".join(dict.fromkeys(p for p in _xl_parts if p))
+                if st.session_state.ph_guardian_name.strip():
+                    _xl_fname += f" - {st.session_state.ph_guardian_name.strip()}"
+                _xl_fname = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", _xl_fname)
+                _xl_fname = re.sub(r"\s+", " ", _xl_fname).strip()[:120].strip() or "print_panel_list"
+                pr_col1, pr_col2 = st.columns(2)
+                _p5_dl = dict(dl_bytes=_xl_bytes, dl_name=f"{_xl_fname}.xlsx", dl_mime=XLSX_MIME)
+                with pr_col2:
+                    st.download_button(
+                        "📗 Excel Download करें (Header के साथ)", _xl_bytes,
+                        file_name=f"{_xl_fname}.xlsx", mime=XLSX_MIME, use_container_width=True, key="p5_xlsx_dl",
+                        help="Print जैसा Header ऊपर और Table नीचे — Excel में खोलकर वैसा ही दिखेगा।")
+                    st.download_button(
+                        "⬇️ CSV Download करें (बिना Header)",
+                        preview_df.to_csv(index=False).encode("utf-8-sig"),
+                        file_name="print_panel_list.csv", mime="text/csv", use_container_width=True,
+                    )
+                with pr_col1:
+                    if len(_p5_classes_present) > 1:
+                        st.caption(f"ℹ️ इस Tutor की {len(_p5_classes_present)} अलग-अलग Class मिलीं — Print में हर Class के लिए "
+                                   "यह Header (ऊपर वाला) दोबारा शुरू होगा, अपने S.No के साथ।")
+                        _sections = []
+                        for _cls_val in _p5_classes_present:
+                            _cls_mask = (_cy_ordered == _cls_val).values
+                            _cls_raw = _raw_print_df[_cls_mask].reset_index(drop=True)
+                            if _cls_raw.empty:
+                                continue
+                            _cls_print_df = _cls_raw.copy()
+                            _cls_print_df.insert(0, "S.No", list(_serial_ordered[_cls_mask]) if _p5_serial_mode
+                                                else range(1, len(_cls_print_df) + 1))
+                            _cls_preview = _cls_print_df.rename(columns=PRINT_LABEL_OVERRIDES)
+                            for _pcol in _cls_preview.columns:
+                                if _pcol == "S.No":
+                                    continue
+                                _cls_preview[_pcol] = _cls_preview[_pcol].map(_p5_name_case)
+                            _cls_label = COURSE_YEAR_PRINT_LABELS.get(_cls_val, _cls_val.upper())
+                            _cls_line2 = (f"{_course_txt} {_cls_label} ({_sess_txt})" if _course_txt and _sess_txt
+                                          else (f"{_cls_label} ({_sess_txt})" if _sess_txt
+                                                else f"{_course_txt} {_cls_label}".strip()))
+                            _cls_hdr = (f'<div style="margin-bottom:10px; margin-top:18px;">'
+                                        f'{_build_header_html("Arial, sans-serif", line2_override=_cls_line2)}'
+                                        f'<hr style="border:none; border-top:2px solid {st.session_state.ph_color1}; margin-top:10px;"></div>')
+                            _sections.append(_cls_hdr + df_to_print_html(_cls_preview))
+                        _p5_html = "".join(_sections)
+                        print_button(_p5_html, label="📗🖨️ Excel Download + Print (हर Class अलग से)", **_p5_dl)
+                        print_button(_p5_html, label="🖨️ Print करें (हर Class अलग से)")
+                    else:
+                        _table_html = df_to_print_html(preview_df)
+                        _hdr = (f'<div style="margin-bottom:10px;">{_build_header_html("Arial, sans-serif")}'
+                                f'<hr style="border:none; border-top:2px solid {st.session_state.ph_color1}; margin-top:10px;"></div>')
+                        _p5_html = _hdr + _table_html
+                        print_button(_p5_html, label="📗🖨️ Excel Download + Print एक साथ", **_p5_dl)
+                        print_button(_p5_html, label="🖨️ Print करें")
         else:
             st.warning("⚠️ Print करने के लिए कम से कम एक Column चुनें।")
 
