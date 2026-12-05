@@ -11,7 +11,7 @@ from datetime import datetime
 # ==========================================================
 # ⚙️ STEP 1: PAGE CONFIG
 # ==========================================================
-st.set_page_config(layout="wide", page_title="Department Approval & Assignment System")
+st.set_page_config(layout="wide", page_title="Guardian Tutors List", page_icon="👩‍🏫")
 
 # ==========================================================
 # 📁 FILE PATHS (Permanent Local Storage)
@@ -1035,6 +1035,85 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ==========================================================
+# ✨ THEME CSS v5 — "Guardian Tutors List" branding: Sidebar brand, top banner, cards, tables, metrics
+# ==========================================================
+st.markdown("""
+    <style>
+    [data-testid="stAppViewContainer"] {
+        background:
+            radial-gradient(900px 420px at 100% -10%, rgba(201,151,63,.10), transparent 60%),
+            radial-gradient(800px 400px at -10% 0%, rgba(29,74,122,.08), transparent 60%),
+            #F4F6FA !important;
+    }
+    .block-container { padding-top: 1.2rem !important; max-width: 1500px; }
+
+    /* ---------- Sidebar brand ---------- */
+    .gt-brand { display:flex; align-items:center; gap:12px; padding:6px 4px 14px 4px; }
+    .gt-brand-logo { width:48px; height:48px; border-radius:14px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+        background: linear-gradient(135deg,#E9C989 0%,#C9973F 100%); font-size:26px; box-shadow:0 6px 16px rgba(0,0,0,.30); overflow:hidden; }
+    .gt-brand-logo img { width:100%; height:100%; object-fit:contain; background:#fff; padding:3px; }
+    .gt-brand-title { font-family:'Poppins',sans-serif; font-weight:700; font-size:17px; line-height:1.15; color:#fff !important; }
+    .gt-brand-sub { font-size:11.5px; color:#E9C989 !important; letter-spacing:.4px; margin-top:2px; }
+    .gt-user { display:flex; align-items:center; gap:11px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
+        border-radius:14px; padding:10px 12px; margin-bottom:6px; }
+    .gt-avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#C9973F,#E9C989); color:#0F2A4A !important;
+        font-weight:800; font-size:17px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .gt-user-name { font-weight:600; font-size:14px; line-height:1.2; color:#fff !important; }
+    .gt-user-role { font-size:11.5px; color:#C9D6E8 !important; line-height:1.3; }
+
+    /* ---------- Top banner ---------- */
+    .gt-banner { position:relative; overflow:hidden; border-radius:20px; padding:20px 26px; margin-bottom:18px; color:#fff;
+        background: linear-gradient(120deg,#0B2038 0%,#0F2A4A 45%,#1D4A7A 100%); box-shadow:0 10px 28px rgba(15,42,74,.25);
+        display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .gt-banner::before { content:""; position:absolute; right:-60px; top:-80px; width:240px; height:240px; border-radius:50%;
+        background: radial-gradient(circle, rgba(233,201,137,.35), transparent 70%); }
+    .gt-banner::after { content:""; position:absolute; left:42%; bottom:-90px; width:200px; height:200px; border-radius:50%;
+        background: radial-gradient(circle, rgba(255,255,255,.09), transparent 70%); }
+    .gt-banner-l { display:flex; align-items:center; gap:16px; position:relative; z-index:1; }
+    .gt-banner-ic { width:54px; height:54px; border-radius:16px; background:linear-gradient(135deg,#E9C989,#C9973F);
+        display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 6px 16px rgba(0,0,0,.30); flex-shrink:0; }
+    .gt-banner-kicker { font-size:11.5px; letter-spacing:1.6px; text-transform:uppercase; color:#E9C989; font-weight:600; }
+    .gt-banner-title { font-family:'Poppins',sans-serif; font-size:24px; font-weight:700; line-height:1.2; margin-top:2px; color:#fff; }
+    .gt-banner-r { position:relative; z-index:1; display:flex; gap:10px; flex-wrap:wrap; }
+    .gt-chip { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:7px 14px;
+        font-size:12.5px; font-weight:500; color:#fff; backdrop-filter: blur(4px); white-space:nowrap; }
+
+    /* ---------- Panel headings (st.header) ---------- */
+    [data-testid="stMain"] div[data-testid="stHeadingWithActionElements"] h2 {
+        font-size:22px !important; border-bottom:none !important; padding:0 0 0 14px !important; margin:6px 0 14px 0 !important;
+        border-left:6px solid #C9973F; border-radius:3px; line-height:1.25; }
+    [data-testid="stMain"] div[data-testid="stHeadingWithActionElements"] h3 { font-size:18px !important; }
+
+    /* ---------- Metrics as cards ---------- */
+    [data-testid="stMetric"] { background:#fff; border:1px solid #E1E8F1; border-radius:16px; padding:14px 18px;
+        box-shadow:0 1px 2px rgba(15,42,74,.05), 0 6px 16px rgba(15,42,74,.05); border-top:3px solid #C9973F; }
+    [data-testid="stMetricLabel"] p { color:#5B6B80 !important; font-weight:600 !important; font-size:12.5px !important; text-transform:uppercase; letter-spacing:.5px; }
+    [data-testid="stMetricValue"] { color:#0F2A4A !important; font-family:'Poppins',sans-serif !important; font-weight:700 !important; }
+
+    /* ---------- Expanders as cards ---------- */
+    [data-testid="stExpander"] { background:#fff; border:1px solid #E1E8F1 !important; border-radius:16px !important; overflow:hidden;
+        box-shadow:0 1px 2px rgba(15,42,74,.05), 0 4px 12px rgba(15,42,74,.04); }
+    [data-testid="stExpander"] summary { font-weight:600; color:#0F2A4A; }
+    [data-testid="stExpander"] summary:hover { background:#FFF9EC; }
+
+    /* ---------- Tables ---------- */
+    div[data-testid="stDataFrame"] [role="columnheader"], div[data-testid="stDataEditor"] [role="columnheader"] {
+        background: linear-gradient(180deg,#0F2A4A,#173a63) !important; letter-spacing:.2px; }
+    div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] { border-radius:14px !important; box-shadow:0 6px 18px rgba(15,42,74,.08) !important; }
+
+    /* ---------- Sidebar nav polish ---------- */
+    [data-testid="stSidebar"] > div:first-child { padding-top:1rem; }
+    [data-testid="stSidebar"] div[role="radiogroup"] label { border-radius:12px !important; }
+    [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { box-shadow:0 6px 16px rgba(201,151,63,.35) !important; }
+
+    @media (max-width: 640px) {
+        .gt-banner { padding:16px; } .gt-banner-title { font-size:19px; } .gt-banner-r { display:none; }
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+
+# ==========================================================
 # 🖨️ PRINT HELPER — button dabate hi browser ka Print dialog khulta hai
 # (sirf diya gaya HTML print hota hai; Streamlit page ka baaki hissa nahi)
 # ==========================================================
@@ -1636,36 +1715,95 @@ def find_logo_data_uri():
 # 🛑 STEP 4: LOGIN GATEWAY
 # ==========================================================
 if st.session_state.user_role is None:
-    header_html = """
-    <div style="display:flex; align-items:center; gap:20px; margin-bottom:20px; font-family:'Poppins','Inter',sans-serif;
-        background: linear-gradient(135deg, #FFFFFF 0%, #F5F7FA 100%); border: 1px solid #DCE3EC; border-radius: 12px; padding: 16px 20px;">
-        <div style="flex-shrink:0; width:70px; height:70px; display:flex; align-items:center; justify-content:center;
-            border-radius:10px; box-shadow:0 4px 12px rgba(15,42,74,0.18); border:2px solid #C9973F;">
-            <h1 style="margin:0;">🏛️</h1>
-        </div>
-        <div style="display:flex; flex-direction:column; justify-content:center;">
-            <h1 style="margin:0 !important; padding:0 !important; color:#0F2A4A; font-size:30px; font-weight:700; border:none !important;">
-                Department Approval &amp; Assignment System</h1>
-            <h3 style="margin:2px 0 0 0 !important; padding:0 !important; color:#A97A25; font-weight:600 !important; font-size:15px;">
-                Entry → Approval → Department-wise Distribution</h3>
-        </div>
-    </div>
-    """
-    _logo_uri = find_logo_data_uri()
-    if _logo_uri:
-        header_html = header_html.replace(
-            '<h1 style="margin:0;">🏛️</h1>',
-            f'<img src="{_logo_uri}" alt="Logo" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;">'
-        ).replace("flex-shrink:0; width:70px; height:70px;", "flex-shrink:0; width:92px; height:92px; background:#fff; padding:4px;")
-    st.markdown(header_html, unsafe_allow_html=True)
+    st.markdown("""
+        <style>
+        [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stHeader"] { display:none !important; }
+        [data-testid="stAppViewContainer"] {
+            background:
+                radial-gradient(700px 420px at 8% 8%, rgba(201,151,63,.20), transparent 60%),
+                radial-gradient(800px 500px at 95% 95%, rgba(29,74,122,.22), transparent 60%),
+                linear-gradient(135deg,#EEF2F9 0%,#F8F4EA 100%) !important;
+        }
+        .block-container { max-width:1120px !important; padding-top:3.2rem !important; }
 
-    login_col, _ = st.columns([1, 1.4])
-    with login_col:
-        st.subheader("🔐 Login")
+        .lg-hero { position:relative; overflow:hidden; border-radius:28px; padding:44px 40px; min-height:560px; color:#fff;
+            background: linear-gradient(150deg,#08182B 0%,#0F2A4A 50%,#1D4A7A 100%);
+            box-shadow:0 24px 60px rgba(15,42,74,.35); display:flex; flex-direction:column; justify-content:space-between; }
+        .lg-hero::before { content:""; position:absolute; right:-90px; top:-90px; width:320px; height:320px; border-radius:50%;
+            background: radial-gradient(circle, rgba(233,201,137,.45), transparent 68%); }
+        .lg-hero::after { content:""; position:absolute; left:-70px; bottom:-110px; width:300px; height:300px; border-radius:50%;
+            background: radial-gradient(circle, rgba(255,255,255,.12), transparent 70%); }
+        .lg-logo { width:78px; height:78px; border-radius:22px; display:flex; align-items:center; justify-content:center; font-size:40px;
+            background:linear-gradient(135deg,#E9C989,#C9973F); box-shadow:0 12px 28px rgba(0,0,0,.35); position:relative; z-index:1; overflow:hidden; }
+        .lg-logo img { width:100%; height:100%; object-fit:contain; background:#fff; padding:5px; }
+        .lg-kicker { margin-top:26px; font-size:12px; letter-spacing:2.2px; text-transform:uppercase; color:#E9C989; font-weight:600; position:relative; z-index:1; }
+        .lg-title { font-family:'Poppins',sans-serif; font-weight:700; font-size:44px; line-height:1.08; margin:8px 0 14px 0; position:relative; z-index:1; color:#fff; }
+        .lg-title span { color:#E9C989; }
+        .lg-sub { font-size:15.5px; line-height:1.6; color:#D5E0F0; max-width:420px; position:relative; z-index:1; }
+        .lg-feats { display:grid; gap:12px; margin-top:30px; position:relative; z-index:1; }
+        .lg-feat { display:flex; align-items:center; gap:13px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+            border-radius:16px; padding:12px 16px; backdrop-filter: blur(4px); }
+        .lg-feat-ic { width:38px; height:38px; border-radius:12px; background:rgba(233,201,137,.18); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+        .lg-feat b { display:block; font-size:14px; font-weight:600; color:#fff; }
+        .lg-feat small { color:#BFD0E6; font-size:12px; }
+        .lg-foot { margin-top:26px; font-size:12px; color:#9FB4D0; position:relative; z-index:1; }
+
+        /* Login form = card */
+        [data-testid="stForm"] { border-radius:28px !important; padding:38px 36px 30px 36px !important; border:1px solid #E3E9F2 !important;
+            border-top:5px solid #C9973F !important; background:#fff !important; min-height:560px;
+            box-shadow:0 24px 60px rgba(15,42,74,.16) !important; }
+        .lg-wel-ic { width:56px; height:56px; border-radius:18px; background:linear-gradient(135deg,#0F2A4A,#1D4A7A); color:#E9C989;
+            display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 10px 22px rgba(15,42,74,.30); }
+        .lg-wel-t { font-family:'Poppins',sans-serif; font-size:28px; font-weight:700; color:#0F2A4A; margin:16px 0 4px 0; }
+        .lg-wel-s { color:#5B6B80; font-size:14px; margin-bottom:14px; }
+        [data-testid="stForm"] label p { font-weight:600 !important; color:#0F2A4A !important; font-size:13.5px !important; }
+        [data-testid="stForm"] .stTextInput input { height:48px; border-radius:12px !important; background:#F7F9FC !important;
+            border:1.5px solid #DCE3EC !important; padding-left:14px !important; font-size:15px !important; }
+        [data-testid="stForm"] .stTextInput input:focus { background:#fff !important; border-color:#C9973F !important; box-shadow:0 0 0 4px rgba(201,151,63,.18) !important; }
+        [data-testid="stForm"] button[kind="primaryFormSubmit"], [data-testid="stForm"] .stButton > button, [data-testid="stFormSubmitButton"] button {
+            height:50px; border-radius:14px !important; font-size:16px !important; letter-spacing:.3px;
+            background:linear-gradient(135deg,#0F2A4A 0%,#1D4A7A 100%) !important; color:#fff !important; border:none !important;
+            box-shadow:0 10px 22px rgba(15,42,74,.30) !important; margin-top:8px; }
+        [data-testid="stFormSubmitButton"] button:hover { transform:translateY(-1px); box-shadow:0 14px 28px rgba(15,42,74,.38) !important; }
+        .lg-tip { margin-top:14px; background:#FFF8E6; border:1px dashed #D9B46A; border-radius:12px; padding:10px 14px; font-size:12.5px; color:#6B5A33; line-height:1.5; }
+        @media (max-width: 900px) { .lg-hero { min-height:auto; padding:28px 24px; } .lg-title { font-size:32px; } [data-testid="stForm"] { min-height:auto; padding:26px 22px !important; } }
+        </style>
+    """, unsafe_allow_html=True)
+
+    _logo_uri = find_logo_data_uri()
+    _logo_html = f'<img src="{_logo_uri}" alt="Logo">' if _logo_uri else "👩‍🏫"
+    hero_col, form_col = st.columns([1.12, 1], gap="large")
+    with hero_col:
+        st.markdown(f"""
+            <div class="lg-hero">
+                <div>
+                    <div class="lg-logo">{_logo_html}</div>
+                    <div class="lg-kicker">Student Mentoring System</div>
+                    <div class="lg-title">Guardian<br><span>Tutors</span> List</div>
+                    <div class="lg-sub">हर Student को उसका Guardian Tutor — Tutors की List बनाइए, Students Assign कीजिए और Print-ready Lists तुरंत निकालिए।</div>
+                    <div class="lg-feats">
+                        <div class="lg-feat"><div class="lg-feat-ic">👩‍🏫</div><div><b>Tutors Management</b><small>Department, Mobile और Allotted Class एक जगह</small></div></div>
+                        <div class="lg-feat"><div class="lg-feat-ic">🎓</div><div><b>Smart Student Assignment</b><small>Serial No. से सही Tutor को सही Students</small></div></div>
+                        <div class="lg-feat"><div class="lg-feat-ic">🖨️</div><div><b>Print &amp; Excel Ready</b><small>College header के साथ तैयार List</small></div></div>
+                    </div>
+                </div>
+                <div class="lg-foot">🔒 Secure Login · Authorised Staff Only</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with form_col:
         with st.form("login_form"):
-            u = st.text_input("Username")
-            p = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Login", type="primary", use_container_width=True)
+            st.markdown("""
+                <div class="lg-wel-ic">🔐</div>
+                <div class="lg-wel-t">Welcome Back 👋</div>
+                <div class="lg-wel-s">Guardian Tutors List में जाने के लिए Login करें</div>
+            """, unsafe_allow_html=True)
+            u = st.text_input("👤 Username", placeholder="अपना Username लिखें")
+            p = st.text_input("🔑 Password", type="password", placeholder="••••••••")
+            submitted = st.form_submit_button("Login →", type="primary", use_container_width=True)
+            st.markdown("""
+                <div class="lg-tip">💡 Default admin login → <b>admin / admin123</b><br>
+                पहली बार login के बाद P6 → Admin Panel से password बदल लें।</div>
+            """, unsafe_allow_html=True)
         if submitted:
             creds = st.session_state.credentials
             entry = creds.get(u.strip())
@@ -1678,7 +1816,6 @@ if st.session_state.user_role is None:
                 st.rerun()
             else:
                 st.error("❌ गलत Username या Password। कृपया दोबारा कोशिश करें।")
-        st.caption("Default admin login → **admin / admin123** (पहली बार login करने के बाद P6 → Admin Panel से password बदल लें)")
     st.stop()
 
 # ==========================================================
@@ -1689,8 +1826,20 @@ username = st.session_state.username
 user_dept = st.session_state.user_department
 
 with st.sidebar:
-    st.markdown(f"### 👤 {username}")
-    st.caption(st.session_state.credentials.get(username, {}).get("label", role))
+    _sb_logo = find_logo_data_uri()
+    _sb_logo_html = f'<img src="{_sb_logo}" alt="Logo">' if _sb_logo else "👩‍🏫"
+    st.markdown(f"""
+        <div class="gt-brand">
+            <div class="gt-brand-logo">{_sb_logo_html}</div>
+            <div><div class="gt-brand-title">Guardian<br>Tutors List</div>
+            <div class="gt-brand-sub">STUDENT MENTORING</div></div>
+        </div>
+        <div class="gt-user">
+            <div class="gt-avatar">{(str(username)[:1] or "U").upper()}</div>
+            <div><div class="gt-user-name">{username}</div>
+            <div class="gt-user-role">{st.session_state.credentials.get(username, {}).get("label", role)}</div></div>
+        </div>
+    """, unsafe_allow_html=True)
     st.markdown("---")
     if role == "admin":
         panel_options = [
@@ -1714,6 +1863,21 @@ with st.sidebar:
 if role != "admin":
     st.warning("⚠️ इस User के लिए कोई Panel उपलब्ध नहीं है। कृपया Logout करके Admin से संपर्क करें।")
     st.stop()
+
+_banner_panel = str(choice or "")
+st.markdown(f"""
+    <div class="gt-banner">
+        <div class="gt-banner-l">
+            <div class="gt-banner-ic">👩‍🏫</div>
+            <div><div class="gt-banner-kicker">Guardian Tutors List</div>
+            <div class="gt-banner-title">{_banner_panel}</div></div>
+        </div>
+        <div class="gt-banner-r">
+            <div class="gt-chip">📅 {datetime.now().strftime("%d %b %Y")}</div>
+            <div class="gt-chip">👤 {username}</div>
+        </div>
+    </div>
+""", unsafe_allow_html=True)
 
 def p3_make_helpers(db, _fac, _p3_class_col, _p3_branch_col, _p3_serial_col):
     """P3 ke Degree/Branch/Year/Serial helper functions (P1 aur P3 dono me kaam aate hain)."""
