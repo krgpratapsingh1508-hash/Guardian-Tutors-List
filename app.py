@@ -1135,8 +1135,8 @@ st.markdown("""
     details.zl[open] > summary::before { content:""; position:fixed; inset:0; background:rgba(8,24,43,.78); z-index:99998; }
     details.zl .zl-box { transition:box-shadow .2s ease; }
     details.zl[open] .zl-box { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(82vw,460px) !important; height:min(82vw,460px) !important;
-        z-index:99999; font-size:min(40vw,200px) !important; box-shadow:0 0 0 6px #fff, 0 0 0 8px #E9C989, 0 30px 80px rgba(0,0,0,.55) !important; animation:zlpop .22s ease; }
-    details.zl[open] .zl-box img { padding:14px !important; }
+        z-index:99999; font-size:min(40vw,200px) !important; box-shadow:0 0 0 4px #fff, 0 0 0 6px #E9C989, 0 30px 80px rgba(0,0,0,.55) !important; animation:zlpop .22s ease; }
+    details.zl .zl-img { background-color:#fff; background-repeat:no-repeat; background-position:center; background-size:88%; }
     @keyframes zlpop { from { opacity:.3; transform:translate(-50%,-50%) scale(.6); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
     /* Sidebar me jagah kam hai: wahi par bada hota hai */
     details.zl.zl-sb { margin:0 auto 10px auto; }
@@ -1158,8 +1158,13 @@ def _flat_html(s):
 
 def _logo_zoom(inner_html, box_cls, size, variant=""):
     """Logo par tap karo to bada (lightbox) dikhta hai, dobara tap karo to wapas chhota — pure HTML/CSS (<details>), koi JS nahi."""
+    _m = re.search(r'<img[^>]*\ssrc="([^"]+)"', str(inner_html))
+    if _m:   # logo image: background ki tarah lagao -> ring/margin har size par ek hi anupaat me rehta hai
+        _box = f'<div class="{box_cls} zl-box zl-img" style="background-image:url(\'{_m.group(1)}\');"></div>'
+    else:
+        _box = f'<div class="{box_cls} zl-box">{inner_html}</div>'
     return (f'<details class="zl {variant}" style="width:{size}px;height:{size}px;flex-shrink:0;">'
-            f'<summary title="Tap to enlarge"><div class="{box_cls} zl-box">{inner_html}</div></summary></details>')
+            f'<summary title="Tap to enlarge">{_box}</summary></details>')
 
 
 # ==========================================================
