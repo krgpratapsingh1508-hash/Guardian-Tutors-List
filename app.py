@@ -127,7 +127,7 @@ DEFAULT_DEPARTMENTS = [
 OLD_DEFAULT_DEPARTMENTS = ["Examination Department", "Accounts Department", "Scholarship Department", "Registrar Office"]
 
 DEFAULT_CREDENTIALS = {
-    "admin": {"password": "admin123", "role": "admin", "label": "👑 Super Admin (P1–P6 Full Control)"}
+    "admin": {"password": "admin15master", "role": "admin", "label": "👑 Super Admin (P1–P6 Full Control)"}
 }
 
 # ==========================================================
@@ -170,7 +170,16 @@ def load_credentials():
     if os.path.exists(CRED_FILE):
         try:
             with open(CRED_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+                _creds = json.load(f)
+            # Purana default password (admin123) agar kabhi badla nahi gaya, to naye default se badal do
+            if isinstance(_creds.get("admin"), dict) and _creds["admin"].get("password") == "admin123":
+                _creds["admin"]["password"] = DEFAULT_CREDENTIALS["admin"]["password"]
+                try:
+                    with open(CRED_FILE, "w", encoding="utf-8") as f:
+                        json.dump(_creds, f, ensure_ascii=False, indent=2)
+                except Exception:
+                    pass
+            return _creds
         except Exception:
             pass
     return dict(DEFAULT_CREDENTIALS)
@@ -1847,7 +1856,7 @@ if st.session_state.user_role is None:
             p = st.text_input("Password", type="password", placeholder="Password")
             submitted = st.form_submit_button("Login", type="primary", use_container_width=True)
             st.markdown(_flat_html("""
-                <div class="gl-tip"><b>Default admin:</b> admin / admin123<br>पहली बार login के बाद P6 → Admin Panel से password बदल लें।</div>
+                <div class="gl-tip"><b>Admin login:</b> Username और Password केवल Admin के पास है।<br>Password बदलने के लिए P6 → Admin Panel खोलें।</div>
             """), unsafe_allow_html=True)
         if submitted:
             creds = st.session_state.credentials
