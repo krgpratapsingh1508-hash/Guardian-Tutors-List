@@ -1739,8 +1739,12 @@ def find_logo_data_uri():
         for n in os.listdir(d):
             low = n.lower()
             ext = os.path.splitext(low)[1]
+            _flat = re.sub(r"[\s_\-]+", "", low)          # "pratap singh" / "pratap_singh" / "pratapsingh" sab ek jaise
             if ext in exts and ("logo" in low or "pratap" in low):
-                score = 0 if ("logo" in low and "pratap" in low) else (1 if "logo" in low else 2)
+                if "pratapsingh" in _flat:                    # 👈 pehli pasand: "pratap singh.png"
+                    score = -1
+                else:
+                    score = 0 if ("logo" in low and "pratap" in low) else (1 if "logo" in low else 2)
                 cands.append((score, os.path.join(d, n), exts[ext]))
     for _, path, mime in sorted(cands):
         try:
