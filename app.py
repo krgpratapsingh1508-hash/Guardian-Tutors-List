@@ -1118,6 +1118,25 @@ st.markdown("""
     [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background:rgba(233,201,137,.20) !important; border-left-color:#E9C989 !important; box-shadow:none !important; }
     [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p { color:#fff !important; font-weight:700 !important; }
 
+    /* ---------- Logo tap-to-zoom ---------- */
+    details.zl { display:block; margin:0; }
+    details.zl > summary { list-style:none; cursor:zoom-in; outline:none; display:block; width:100%; height:100%; -webkit-tap-highlight-color:transparent; }
+    details.zl > summary::-webkit-details-marker { display:none; }
+    details.zl[open] > summary { cursor:zoom-out; }
+    details.zl[open] > summary::before { content:""; position:fixed; inset:0; background:rgba(8,24,43,.78); z-index:99998; }
+    details.zl .zl-box { transition:box-shadow .2s ease; }
+    details.zl[open] .zl-box { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(82vw,460px) !important; height:min(82vw,460px) !important;
+        z-index:99999; font-size:min(40vw,200px) !important; box-shadow:0 0 0 6px #fff, 0 0 0 8px #E9C989, 0 30px 80px rgba(0,0,0,.55) !important; animation:zlpop .22s ease; }
+    details.zl[open] .zl-box img { padding:14px !important; }
+    @keyframes zlpop { from { opacity:.3; transform:translate(-50%,-50%) scale(.6); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+    /* Sidebar me jagah kam hai: wahi par bada hota hai */
+    details.zl.zl-sb { margin:0 auto 10px auto; }
+    details.zl.zl-sb[open] > summary::before { display:none; }
+    details.zl.zl-sb[open] .zl-box { position:relative; top:auto; left:auto; transform:scale(2.6); transform-origin:center top; width:62px !important; height:62px !important;
+        font-size:30px !important; z-index:60; animation:none; box-shadow:0 10px 30px rgba(0,0,0,.55) !important; }
+    details.zl.zl-sb { margin-bottom:10px; }
+    details.zl.zl-sb[open] { margin-bottom:110px; }
+
     @media (max-width:900px) { .gd-row { grid-template-columns:1fr; text-align:center; } .gd-logo { margin:0 auto; } .gd-meta { text-align:center; } .gd-title { font-size:22px; letter-spacing:1px; } }
     </style>
 """, unsafe_allow_html=True)
@@ -1126,6 +1145,12 @@ st.markdown("""
 def _flat_html(s):
     """HTML ko ek line me jodta hai taaki Markdown use code-block na samjhe."""
     return "".join(line.strip() for line in str(s).splitlines())
+
+
+def _logo_zoom(inner_html, box_cls, size, variant=""):
+    """Logo par tap karo to bada (lightbox) dikhta hai, dobara tap karo to wapas chhota — pure HTML/CSS (<details>), koi JS nahi."""
+    return (f'<details class="zl {variant}" style="width:{size}px;height:{size}px;flex-shrink:0;">'
+            f'<summary title="Tap to enlarge"><div class="{box_cls} zl-box">{inner_html}</div></summary></details>')
 
 
 # ==========================================================
@@ -1791,7 +1816,7 @@ if st.session_state.user_role is None:
                   f'<td><span class="gl-bar" style="width:{_mw}px"></span></td><td>{_c}</td><td><span class="gl-bar" style="width:{_nw}px"></span></td></tr>')
     _sheet = f"""
         <div class="gl-sheet">
-          <div class="gl-top"><div class="gl-logo">{_logo_html}</div>
+          <div class="gl-top">{_logo_zoom(_logo_html, "gl-logo", 76)}
             <div><div class="gl-kick">Student Mentoring Register</div><div class="gl-title">LIST OF GUARDIANS TUTORS</div></div></div>
           <div class="gl-rule"></div>
           <div class="gl-meta"><span><b>Register:</b> Guardian Tutors &amp; Allotted Students</span><span><b>Date:</b> {datetime.now().strftime("%d %B %Y")}</span></div>
@@ -1845,7 +1870,7 @@ with st.sidebar:
     _sb_logo = find_logo_data_uri()
     _sb_logo_html = f'<img src="{_sb_logo}" alt="Logo">' if _sb_logo else "📒"
     st.markdown(_flat_html(f"""
-        <div class="gd-sb-brand"><div class="gd-sb-logo">{_sb_logo_html}</div>
+        <div class="gd-sb-brand">{_logo_zoom(_sb_logo_html, "gd-sb-logo", 62, "zl-sb")}
         <div class="gd-sb-t">LIST OF<br>GUARDIANS TUTORS</div><div class="gd-sb-s">Mentoring Register</div></div>
         <div class="gd-sb-user"><div class="gd-sb-av">{(str(username)[:1] or "U").upper()}</div>
         <div><div class="gd-sb-un">{username}</div><div class="gd-sb-ur">{st.session_state.credentials.get(username, {}).get("label", role)}</div></div></div>
@@ -1878,7 +1903,7 @@ _hd_logo = find_logo_data_uri()
 _hd_logo_html = f'<img src="{_hd_logo}" alt="Logo">' if _hd_logo else "📒"
 st.markdown(_flat_html(f"""
     <div class="gd-head"><div class="gd-row">
-        <div class="gd-logo">{_hd_logo_html}</div>
+        {_logo_zoom(_hd_logo_html, "gd-logo", 72)}
         <div class="gd-mid"><div class="gd-kick">Student Mentoring Register</div>
             <div class="gd-title">LIST OF GUARDIANS TUTORS</div>
             <span class="gd-panel">{choice or ""}</span></div>
