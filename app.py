@@ -1138,13 +1138,13 @@ st.markdown("""
         z-index:99999; font-size:min(40vw,200px) !important; box-shadow:0 0 0 4px #fff, 0 0 0 6px #E9C989, 0 30px 80px rgba(0,0,0,.55) !important; animation:zlpop .22s ease; }
     details.zl .zl-img { background-color:#fff; background-repeat:no-repeat; background-position:center; background-size:88%; }
     @keyframes zlpop { from { opacity:.3; transform:translate(-50%,-50%) scale(.6); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
-    /* Sidebar me jagah kam hai: wahi par bada hota hai */
+    /* Sidebar logo: normal me bada (160px), tap par usse bhi bada (wahi par, 1.75x) */
     details.zl.zl-sb { margin:0 auto 10px auto; }
+    details.zl.zl-sb .zl-box { width:160px !important; height:160px !important; font-size:76px; }
     details.zl.zl-sb[open] > summary::before { display:none; }
-    details.zl.zl-sb[open] .zl-box { position:relative; top:auto; left:auto; transform:scale(2.6); transform-origin:center top; width:62px !important; height:62px !important;
-        font-size:30px !important; z-index:60; animation:none; box-shadow:0 10px 30px rgba(0,0,0,.55) !important; }
-    details.zl.zl-sb { margin-bottom:10px; }
-    details.zl.zl-sb[open] { margin-bottom:110px; }
+    details.zl.zl-sb[open] .zl-box { position:relative; top:auto; left:auto; transform:scale(1.75); transform-origin:center top; width:160px !important; height:160px !important;
+        font-size:76px !important; z-index:60; animation:none; box-shadow:0 14px 36px rgba(0,0,0,.55) !important; }
+    details.zl.zl-sb[open] { margin-bottom:130px; }
 
     @media (max-width:900px) { .gd-row { grid-template-columns:1fr; text-align:center; } .gd-logo { margin:0 auto; } .gd-meta { text-align:center; } .gd-title { font-size:22px; letter-spacing:1px; } }
     </style>
@@ -1888,7 +1888,7 @@ with st.sidebar:
     _sb_logo = find_logo_data_uri()
     _sb_logo_html = f'<img src="{_sb_logo}" alt="Logo">' if _sb_logo else "📒"
     st.markdown(_flat_html(f"""
-        <div class="gd-sb-brand">{_logo_zoom(_sb_logo_html, "gd-sb-logo", 62, "zl-sb")}
+        <div class="gd-sb-brand">{_logo_zoom(_sb_logo_html, "gd-sb-logo", 160, "zl-sb")}
         <div class="gd-sb-t">LIST OF<br>GUARDIANS TUTORS</div><div class="gd-sb-s">Mentoring Register</div></div>
         <div class="gd-sb-user"><div class="gd-sb-av">{(str(username)[:1] or "U").upper()}</div>
         <div><div class="gd-sb-un">{username}</div><div class="gd-sb-ur">{st.session_state.credentials.get(username, {}).get("label", role)}</div></div></div>
