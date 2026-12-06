@@ -2261,6 +2261,53 @@ if choice == "P1 — Entry & Upload":
         st.info("CSV या Excel (.csv/.xlsx/.xls) फ़ाइलें अपलोड करें — एक साथ कई फ़ाइलें भी चुन सकते हैं। "
                 "मिलते-जुलते नाम वाले कॉलम (जैसे DOB, Email, Mobile No) अपने आप सही जगह मैच हो जाएंगे — बाकी खाली रहेंगे।")
 
+        # Upload Format (Template): Students List ke liye — khaali format + 2 sample rows (P3 wale Template jaisa)
+        _stu_tpl_cols = [c for c in DEFAULT_COLUMNS if c != "Admission Year"]   # Admission Year neeche selectbox se lagta hai
+        _stu_sample = {
+            "Admission Session": "2025-26", "Eligibility Name": "SAMPLE", "Admission Application Number": "APP-0001",
+            "Admission Date": "01/07/2025", "Unique ID": "U-0001", "Roll No.": "1", "Application Enrollment No.": "AEN-0001",
+            "Enrollment No.": "ENR-0001", "Student Name": "Sample Student One", "Father Name": "Sample Father",
+            "Mother Name": "Sample Mother", "Date of Birth": "15/08/2006", "Category": "General", "Subject Code": "101",
+            "Subject": "Commerce", "Duration": "3 Years", "Mobile Number": "9876543210", "Email ID": "sample@example.com",
+            "Address": "Sample Address, City", "Status2": "Regular", "Current Year": "1st Year", "Application Number": "APP-0001",
+            "Student Abc Id": "123456789012", "Gender": "Male", "Admission Category": "General", "Degree": "B.Com.",
+            "Branch": "Commerce", "Minor Subjects": "", "Vocational Subjects": "", "MDC Subjects": "", "PW/Ap/CE Subjects": "",
+            "Admission & Enrollment Fees": "1500", "Scholarship Name": "", "Payment Date": "05/07/2025", "Remarks": "",
+        }
+        _stu_sample2 = dict(_stu_sample, **{
+            "Roll No.": "2", "Enrollment No.": "ENR-0002", "Unique ID": "U-0002", "Student Name": "Sample Student Two",
+            "Father Name": "Sample Father Two", "Mother Name": "Sample Mother Two", "Gender": "Female", "Mobile Number": "9123456780",
+            "Email ID": "sample2@example.com", "Degree": "PGDCA", "Branch": "Computer Science", "Subject": "Computer Science",
+            "Current Year": "2nd Year", "Admission Application Number": "APP-0002", "Application Number": "APP-0002",
+            "Application Enrollment No.": "AEN-0002", "Student Abc Id": "123456789013",
+        })
+        _stu_tpl = pd.DataFrame([{c: _stu_sample.get(c, "") for c in _stu_tpl_cols},
+                                 {c: _stu_sample2.get(c, "") for c in _stu_tpl_cols}])
+        _stu_key_cols = ("Student Name", "Father Name", "Enrollment No.", "Roll No.", "Degree", "Branch", "Current Year", "Mobile Number")
+        _stu_tpl_notes = {
+            "Student Name": "Student का नाम (ज़रूरी)।",
+            "Father Name": "पिता का नाम।",
+            "Enrollment No.": "Enrollment नंबर।",
+            "Roll No.": "Roll नंबर।",
+            "Degree": "Degree / Course (जैसे B.Com., B.Sc., PGDCA) — P3 में Class इसी से मिलती है।",
+            "Branch": "Branch / Major Subject (जैसे Commerce, Computer Science)।",
+            "Current Year": "1st Year / 2nd Year / 3rd Year … (First Year, II Year, 2 जैसा लिखा हो तब भी पहचान लिया जाता है)।",
+            "Mobile Number": "Student का मोबाइल नंबर।",
+            "Date of Birth": "जन्म तिथि — जैसे 15/08/2006।",
+            "Gender": "Male / Female / Other।",
+            "Admission Session": "जैसे 2025-26।",
+        }
+        st.download_button(
+            "📥 Upload Format (Template) Download करें",
+            df_to_formatted_xlsx(_stu_tpl, sheet_name="Students List", header_notes=_stu_tpl_notes, highlight_rows=len(_stu_tpl),
+                                 group_colors=[(_stu_key_cols, "B8892F")]),
+            file_name="students_list_upload_format.xlsx", mime=XLSX_MIME, key="p1_stu_tpl_dl",
+            help="इस फ़ाइल के columns वैसे ही रखें, Sample rows हटाकर अपना data भरें, फिर नीचे Upload करें। "
+                 "जो columns ज़रूरी नहीं हैं उन्हें खाली छोड़ सकते हैं।")
+        st.caption("ℹ️ Template में 2 Sample rows (पीले रंग में) हैं — इन्हें **हटाकर** अपना data भरें, वरना ये भी Students की तरह जुड़ जाएँगी। "
+                   "सुनहरे रंग वाले columns (Student Name, Father Name, Enrollment No., Roll No., Degree, Branch, Current Year, Mobile Number) "
+                   "ख़ास हैं; बाकी वैकल्पिक हैं। 'Admission Year' फ़ाइल में नहीं चाहिए — वो नीचे से चुना जाता है।")
+
         oc1, _ = st.columns(2)
         with oc1:
             _p1_year_now = datetime.now().year
